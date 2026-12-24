@@ -27,8 +27,8 @@ class AccessControlTest extends TestCase
     public static function adminPostRoutes(): array
     {
         return [
-            ['/product/add'],
-            ['/invoice/create'],
+            ['/api/products'],
+            ['/api/invoices'],
             ['/api/builder/media'],
             ['/api/tickets/123456789/reply'],
         ];
@@ -59,17 +59,6 @@ class AccessControlTest extends TestCase
         $this->getJson($url)->assertForbidden();
         $this->withSession(['role' => 'employee'])->getJson($url)->assertForbidden();
         $this->asAdmin()->getJson($url)->assertOk();
-    }
-
-    public function test_invoices_and_products_need_the_right_role(): void
-    {
-        $this->getJson('/invoices/all')->assertForbidden();
-        $this->getJson('/products/all')->assertForbidden();
-        $this->postJson('/invoice/create', ['data' => ['a' => 1]])->assertForbidden();
-
-        $this->asCustomer()->getJson('/invoices/all')->assertOk()->assertExactJson([]);
-        $this->asCustomer()->getJson('/products/all')->assertForbidden();
-        $this->asStaff('finance')->getJson('/products/all')->assertOk();
     }
 
     public function test_the_old_ticket_file_writer_is_gone(): void

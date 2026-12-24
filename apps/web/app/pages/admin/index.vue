@@ -19,7 +19,7 @@ const cards = computed(() =>
         { title: 'Shared sections', value: c.value.sections, note: `${c.value.menus ?? 0} menus`, icon: 'mdi-puzzle-outline', to: '/builder/sections', permission: 'pages.edit' },
         { title: 'Support tickets', value: c.value.tickets, note: `${c.value.open_tickets ?? 0} open`, icon: 'mdi-lifebuoy', to: '/builder/tickets', permission: 'tickets.view' },
         { title: 'Registrations', value: c.value.registrations, note: `${c.value.waiting ?? 0} waiting for approval`, icon: 'mdi-account-check-outline', to: '/builder/registrations', permission: 'registrations.view' },
-        { title: 'Invoices', value: c.value.invoices, note: `Total ${(data.value?.invoice_total ?? 0).toLocaleString()}`, icon: 'mdi-receipt-text-outline', to: '/allinvoices', permission: 'invoices.view' },
+        { title: 'Invoices', value: c.value.invoices, note: `Total ${(data.value?.invoice_total ?? 0).toLocaleString()}`, icon: 'mdi-receipt-text-outline', to: '/invoices', permission: 'invoices.view' },
         { title: 'Enquiries', value: c.value.enquiries, note: `${c.value.new_enquiries ?? 0} new`, icon: 'mdi-email-outline', to: '/builder/enquiries', permission: 'enquiries.view' },
     ].filter((card) => can(card.permission)),
 );

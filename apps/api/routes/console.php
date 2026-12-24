@@ -3,6 +3,7 @@
 use App\Access\Accounts;
 use App\Access\Permissions;
 use App\Access\Roles;
+use App\Billing\Billing;
 use App\Builder\Legacy;
 use App\Builder\MenuBuilder;
 use App\Builder\PageBuilder;
@@ -148,6 +149,34 @@ Artisan::command('app:move-private-data', function () {
         unset($history['tickets']);
         JsonStore::writePretty(JsonStore::publicPath('contact-us-history.json'), $history);
         $this->line('Took the ticket list out of contact-us-history.json (its titles stay).');
+    }
+
+    // Invoices saved by the old form (one invoice.json) become one file each, marked as
+    // issued under their typed number, with totals worked out again on the server.
+    $old = JsonStore::readArray(JsonStore::privatePath('invoice.json'));
+    if ($old !== [] && ! is_file(JsonStore::privatePath('invoice.json.migrated'))) {
+        $seller = Billing::seller();
+        foreach ($old as $n => $inv) {
+            $detail = $inv['invoice_detail'] ?? [];
+            $billing = $detail['billing_detail'] ?? [];
+            $invoice = [
+                'id' => JsonStore::id(), 'status' => 'issued', 'legacy' => true,
+                'number' => (string) ($detail['invoice_no'] ?? 'OLD-'.($n + 1)), 'financial_year' => null, 'owner' => null,
+                'customer' => ['ref' => '', 'name' => (string) ($billing['customer'] ?? ''), 'email' => '', 'gstin' => '', 'address' => (string) ($billing['billing_address'] ?? ''), 'state' => (string) ($billing['place_of_supply'] ?? ''), 'state_code' => ''],
+                'place_of_supply' => '', 'issue_date' => $billing['issued_date'] ?? null, 'due_date' => $billing['expiry_date'] ?? null, 'currency' => 'INR',
+                'items' => array_map(fn ($i) => ['description' => (string) ($i['description'] ?? ''), 'hsn_sac' => '', 'quantity' => (float) ($i['quantity'] ?? 1), 'unit' => '', 'unit_price' => (float) ($i['rate'] ?? 0), 'gst_rate' => (float) ($detail['tax'] ?? 0)], $inv['items'] ?? []),
+                'notes' => (string) ($detail['customer_notes'] ?? ''), 'terms' => (string) ($detail['terms_and_conditions'] ?? ''),
+                'created_at' => now()->toIso8601String(), 'created_by' => null, 'updated_at' => now()->toIso8601String(),
+                'history' => [['at' => now()->toIso8601String(), 'by' => null, 'event' => 'moved from the old invoice list']],
+            ];
+            JsonStore::writePretty(Billing::path($invoice['id']), Billing::withTotals($invoice, $seller));
+        }
+        File::move(JsonStore::privatePath('invoice.json'), JsonStore::privatePath('invoice.json.migrated'));
+        $this->line('Moved '.count($old).' invoices to the new invoice files (the old list is kept as invoice.json.migrated).');
+    }
+    if (! is_file(JsonStore::privatePath('products.json')) && is_file(JsonStore::privatePath('product.json'))) {
+        JsonStore::writePretty(JsonStore::privatePath('products.json'), Billing::products());
+        $this->line('Products now have a price, GST rate and HSN or SAC code (fill them in on the Products screen).');
     }
 
     // The first admin accounts become super admins, as roles start.

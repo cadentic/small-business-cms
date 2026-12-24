@@ -228,10 +228,29 @@ describe('other screens', () => {
     });
 
     it('asks visitors to sign in before the invoice screens', async () => {
-        const create = await fetch('/createinvoice', { redirect: 'manual' });
-        expect(create.headers.get('location')).toBe('/login?next=/createinvoice');
-        const all = await fetch('/allinvoices', { redirect: 'manual' });
-        expect(all.headers.get('location')).toBe('/login?next=/allinvoices');
+        const create = await fetch('/invoices/new', { redirect: 'manual' });
+        expect(create.headers.get('location')).toBe('/login?next=/invoices/new');
+        const all = await fetch('/invoices', { redirect: 'manual' });
+        expect(all.headers.get('location')).toBe('/login?next=/invoices');
+        const old = await fetch('/allinvoices', { redirect: 'manual' });
+        expect(old.headers.get('location')).toBe('/invoices');
+    });
+
+    it('shows invoices with their GST split, and the new-invoice form only to finance', async () => {
+        const as = (role: string) => ({ headers: { cookie: `stub_role=${role}`, accept: 'text/html' } });
+
+        const list = await $fetch<string>('/invoices', as('employee'));
+        expect(list).toContain('CAD/2026-27/0001');
+        expect(list).not.toContain('New invoice');
+
+        const one = await $fetch<string>('/invoices/inv1', as('employee'));
+        expect(one).toContain('Acme Traders');
+        expect(one).toContain('CGST');
+        expect(one).toContain('₹11,800.00');
+        expect(one).toContain('/api/invoices/inv1/pdf');
+        expect(one).not.toContain('Mark paid');
+
+        expect((await fetch('/invoices/new', as('employee'))).status).toBe(403);
     });
 
     it('answers 404 for a ticket that does not exist', async () => {

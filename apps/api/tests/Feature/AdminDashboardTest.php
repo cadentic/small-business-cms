@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Billing\Billing;
 use App\Support\JsonStore;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\File;
@@ -15,12 +16,11 @@ class AdminDashboardTest extends TestCase
             ['id' => 1, 'name' => 'E', 'email' => 'e@example.com', 'password' => 'hash', 'signature' => 'x', 'validated' => false],
             ['id' => 2, 'name' => 'F', 'email' => 'f@example.com', 'password' => 'hash', 'validated' => true],
         ]);
-        JsonStore::write(JsonStore::privatePath('invoice.json'), [
-            ['invoice_detail' => ['invoice_no' => 'A1'], 'items' => [['total' => 100]], 'total_amount' => 100],
-            ['invoice_detail' => ['invoice_no' => 'A2'], 'items' => [['total' => 20.5], ['total' => 4.5]]],
-        ]);
+        foreach ([['a1', 'issued', 100], ['a2', 'paid', 25], ['a3', 'draft', 999], ['a4', 'void', 50]] as [$id, $status, $total]) {
+            JsonStore::write(Billing::path($id), ['id' => $id, 'status' => $status, 'totals' => ['total' => $total]]);
+        }
         JsonStore::write(JsonStore::privatePath('enquiry.json'), [['name' => 'N', 'email' => 'n@example.com', 'message' => 'Hi', 'date' => '2026-12-24 10:00:00']]);
-        JsonStore::write(JsonStore::privatePath('product.json'), ['Chair']);
+        JsonStore::write(JsonStore::privatePath('products.json'), [['id' => 'p1', 'name' => 'Chair', 'unit_price' => 100, 'gst_rate' => 18]]);
 
         $response = $this->asAdmin()->getJson('/api/builder/dashboard')->assertOk();
 

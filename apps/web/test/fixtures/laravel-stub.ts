@@ -102,6 +102,15 @@ function route(path: string, role: string | null): unknown | undefined {
     }
     if (path === '/api/builder/dashboard') return role === 'admin' ? dashboard : undefined;
     if (path === '/api/builder/transactions') return role === 'admin' ? [{ date: '29 Jan 2020', type: 'Milestone payment', user: 'S', project: 'Test', currency: 'INR', amount: 400 }] : undefined;
+    if (path === '/api/invoices') return role ? [{ id: 'inv1', number: 'CAD/2026-27/0001', status: 'issued', customer: { name: 'Acme Traders' }, issue_date: '2026-12-24', due_date: null, totals: { total: 11800 } }] : undefined;
+    if (path === '/api/invoices/inv1' && role) {
+        return {
+            id: 'inv1', number: 'CAD/2026-27/0001', status: 'issued', place_of_supply: '29', issue_date: '2026-12-24', due_date: null, tax_type: 'cgst_sgst', notes: '', terms: '',
+            customer: { ref: '', name: 'Acme Traders', email: 'acme@example.com', gstin: '29AAACA1111A1Z5', address: 'Bengaluru', state: 'Karnataka', state_code: '29' },
+            items: [{ description: 'Health check', hsn_sac: '998313', quantity: 2, unit: '', unit_price: 5000, gst_rate: 18, taxable: 10000, cgst: 900, sgst: 900, igst: 0, total: 11800 }],
+            totals: { taxable: 10000, cgst: 900, sgst: 900, igst: 0, total: 11800 }, amount_in_words: 'Eleven thousand eight hundred rupees only',
+        };
+    }
     if (path === '/api/account') {
         return role === 'employee'
             ? { role, kind: 'employee', account: { id: 2, name: 'Esha', email: 'esha@example.com', mobile: '99', validated: false }, project: { id: 2, name: 'GoldenGate migration' } }

@@ -1,6 +1,5 @@
 <?php
 
-use App\Http\Controllers\AdminController;
 use App\Http\Controllers\Builder\AccessController;
 use App\Http\Controllers\Builder\AdminController as DashboardController;
 use App\Http\Controllers\Builder\MenuController;
@@ -18,6 +17,8 @@ use Illuminate\Support\Facades\Route;
 Route::pattern('id', '[0-9]+');
 Route::pattern('ticket', '[0-9]{6,12}');
 Route::pattern('enquiry', '[A-Za-z0-9-]{1,40}');
+Route::pattern('invoice', '[a-z0-9-]{1,40}');
+Route::pattern('product', '[a-z0-9-]{1,40}');
 Route::pattern('role', '[a-z][a-z0-9_]{1,39}');
 Route::pattern('template', '[A-Za-z0-9_-]{1,80}');
 Route::pattern('name', '[A-Za-z0-9_-]{1,80}');
@@ -63,10 +64,30 @@ Route::controller(TicketController::class)->group(function () {
 */
 Route::get('/api/account', [IndexController::class, 'account'])->middleware('can:own.account');
 
-Route::get('/invoices/all', [InvoiceController::class, 'index']);
-Route::post('/invoice/create', [InvoiceController::class, 'invoiceCreate'])->middleware('can:invoices.manage');
-Route::get('/products/all', [AdminController::class, 'getProducts'])->middleware('can:invoices.manage');
-Route::post('/product/add', [AdminController::class, 'addProduct'])->middleware('can:invoices.manage');
+// Invoices: customers read their own, staff with invoices.manage write them.
+Route::controller(InvoiceController::class)->prefix('api')->group(function () {
+    Route::get('invoices', 'index');
+    Route::get('invoices/{invoice}', 'show');
+    Route::get('invoices/{invoice}/pdf', 'pdf');
+
+    Route::middleware('can:invoices.manage')->group(function () {
+        Route::get('invoice-customers', 'customers');
+        Route::post('invoices', 'store');
+        Route::put('invoices/{invoice}', 'update');
+        Route::delete('invoices/{invoice}', 'destroy');
+        Route::post('invoices/{invoice}/issue', 'issue');
+        Route::post('invoices/{invoice}/paid', 'paid');
+        Route::post('invoices/{invoice}/void', 'void');
+        Route::post('invoices/{invoice}/email', 'email')->middleware('throttle:10,1');
+
+        Route::get('billing', 'seller');
+        Route::put('billing', 'saveSeller');
+        Route::get('products', 'products');
+        Route::post('products', 'saveProduct');
+        Route::put('products/{product}', 'saveProduct');
+        Route::delete('products/{product}', 'deleteProduct');
+    });
+});
 
 Route::controller(IndexController::class)->group(function () {
     Route::get('/businessregistration/validate/{id}', 'validateBusiness')->middleware('can:registrations.approve');

@@ -20,6 +20,7 @@ const NUXT_PATHS = [
 const NUXT_SCREENS = [
     /^\/(login|enquiry|contact|contact-us|searchfaq|download|forgot-password|whatsapp|createinvoice|allinvoices|employeeregistration|businessregistration|employeeproject|businessproject)\/?$/,
     /^\/contact\/[0-9]{1,12}\/?$/,
+    /^\/invoices(\/(new|[a-z0-9-]{1,40}))?\/?$/,
 ];
 
 export default defineEventHandler((event) => {

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Builder;
 
 use App\Access\Access;
 use App\Access\Accounts;
+use App\Billing\Billing;
 use App\Builder\MenuBuilder;
 use App\Builder\PageBuilder;
 use App\Http\Controllers\Controller;
@@ -43,7 +44,7 @@ class AdminController extends Controller
                 'registrations' => collect($registrations)->flatten(1)->count(),
                 'waiting' => $waiting->count(),
                 'invoices' => $invoices->count(),
-                'products' => count(JsonStore::read(JsonStore::privatePath('product.json'))),
+                'products' => count(Billing::products()),
                 'enquiries' => $enquiries->count(),
                 'new_enquiries' => $enquiries->where('status', 'new')->count(),
             ],
@@ -102,15 +103,9 @@ class AdminController extends Controller
         return collect(JsonStore::readArray(JsonStore::privatePath('enquiry.json')))->map(fn ($e, $i) => $e + ['id' => "legacy-{$i}", 'status' => 'new'])->all();
     }
 
-    /** Each invoice with its total (the form saves total_amount; older ones only have line totals). */
+    /** Issued and paid invoices (drafts and void ones don't count towards the total). */
     private function invoiceList(): array
     {
-        return array_map(function ($invoice) {
-            $invoice = json_decode(json_encode($invoice), true) ?: [];
-            $items = is_array($invoice['items'] ?? null) ? $invoice['items'] : [];
-            $total = $invoice['total_amount'] ?? collect($items)->sum(fn ($i) => (float) ($i['total'] ?? 0));
-
-            return $invoice + ['total' => (float) $total];
-        }, JsonStore::read(JsonStore::privatePath('invoice.json')));
+        return array_map(fn ($i) => $i + ['total' => (float) ($i['totals']['total'] ?? 0)], array_values(array_filter(Billing::all(), fn ($i) => in_array($i['status'], ['issued', 'paid'], true))));
     }
 }

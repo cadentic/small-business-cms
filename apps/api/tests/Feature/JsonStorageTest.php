@@ -29,20 +29,6 @@ class JsonStorageTest extends TestCase
         parent::tearDown();
     }
 
-    public function test_products_and_invoices_append_to_their_arrays(): void
-    {
-        $this->asAdmin()->postJson('/product/add', ['name' => 'Chair'])->assertOk();
-        $this->asAdmin()->postJson('/product/add', ['name' => 'Desk'])->assertOk();
-        $this->asAdmin()->getJson('/products/all')->assertExactJson(['Chair', 'Desk']);
-
-        $invoice = ['invoice_detail' => ['invoice_no' => '10110', 'description' => 'First invoice']];
-        $this->asAdmin()->postJson('/invoice/create', ['data' => $invoice])->assertOk();
-        $this->asAdmin()->getJson('/invoices/all')->assertExactJson([$invoice]);
-
-        $this->assertFileExists(JsonStore::privatePath('invoice.json'));
-        $this->assertFileDoesNotExist(public_path('json/invoice.json'));
-    }
-
     public function test_registration_approval_flow_uses_the_private_arrays(): void
     {
         JsonStore::write(JsonStore::privatePath('employeeregistration/user.json'), [

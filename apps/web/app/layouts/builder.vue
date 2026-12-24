@@ -14,8 +14,9 @@ const nav = [
     { to: '/builder/tickets', title: 'Support tickets', icon: 'mdi-lifebuoy', permission: 'tickets.view' },
     { to: '/builder/enquiries', title: 'Enquiries', icon: 'mdi-email-outline', permission: 'enquiries.view' },
     { to: '/builder/registrations', title: 'Registrations', icon: 'mdi-account-check-outline', permission: 'registrations.view' },
-    { to: '/allinvoices', title: 'Invoices', icon: 'mdi-receipt-text-outline', permission: 'invoices.view' },
+    { to: '/invoices', title: 'Invoices', icon: 'mdi-receipt-text-outline', permission: 'invoices.view' },
     { to: '/builder/products', title: 'Products', icon: 'mdi-package-variant', permission: 'invoices.manage' },
+    { to: '/builder/billing', title: 'Billing details', icon: 'mdi-domain', permission: 'invoices.manage' },
     { to: '/builder/users', title: 'People and roles', icon: 'mdi-account-key-outline', permission: 'users.manage' },
 ];
 const items = computed(() => nav.filter((n) => can(n.permission)));
