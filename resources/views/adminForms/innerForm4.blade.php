@@ -15,7 +15,6 @@
         <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
         <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.x/css/font-awesome.min.css" rel="stylesheet">
         <link href="https://vjs.zencdn.net/7.3.0/video-js.min.css" rel="stylesheet">
-        <link href="https://unpkg.com/vuetify/dist/vuetify.min.css" rel="stylesheet">
         <link href="https://cdnjs.cloudflare.com/ajax/libs/MaterialDesign-Webfont/4.2.95/css/materialdesignicons.css" rel="stylesheet">
         <link href="assets/css/jquery-multitabs.css" rel="stylesheet" media="all" />
         <link href="assets/css/animate.css" rel="stylesheet" media="all" />
@@ -31,9 +30,7 @@
           <iform4 filename="{{$filename}}"></iform4>
         </div>
 
-        <script src="{{ mix('js/app.js') }}"></script>
-        <script src="https://unpkg.com/react@15/dist/react.js"></script>
-        <script src="https://unpkg.com/react-dom@15/dist/react-dom.js"></script>
+        @vite('resources/js/app.js')
     </body>
 
 </html>

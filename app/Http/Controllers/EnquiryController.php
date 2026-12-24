@@ -2,25 +2,36 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\JsonStore;
 use Illuminate\Http\Request;
-use Illuminate\Http\File;
-use Illuminate\Support\Facades\Storage;
+
 class EnquiryController extends Controller
 {
-    public function index(){
+    public function index()
+    {
         return view('enquiry.index');
     }
-    public function post(Request $request){
-        $name = $request->name;
-        $email = $request->email;
-        $message = $request->message;
-        $enquiry = array('name'=>$name,'email'=>$email,'message'=>$message,'date'=>date('Y-m-d H:i:s'));
-        
-        $file_path = 'json/enquiry.json';
-        $file = file_get_contents($file_path);
-        $json = json_decode($file);
+
+    public function post(Request $request)
+    {
+        $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'email' => ['required', 'email', 'max:255'],
+            'message' => ['required', 'string', 'max:5000'],
+        ]);
+
+        $enquiry = [
+            'name' => $request->input('name'),
+            'email' => $request->input('email'),
+            'message' => $request->input('message'),
+            'date' => now()->format('Y-m-d H:i:s'),
+        ];
+
+        $path = JsonStore::privatePath('enquiry.json');
+        $json = JsonStore::read($path);
         $json[] = $enquiry;
-        file_put_contents('json/enquiry.json',json_encode($json));
+        JsonStore::write($path, $json);
+
         return response()->json($enquiry);
     }
 }

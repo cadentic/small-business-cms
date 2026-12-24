@@ -4,32 +4,25 @@ namespace App\Mail;
 
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
+use Illuminate\Mail\Mailables\Content;
+use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Queue\SerializesModels;
-use Illuminate\Contracts\Queue\ShouldQueue;
 
 class notification extends Mailable
 {
     use Queueable, SerializesModels;
 
-    /**
-     * Create a new message instance.
-     *
-     * @return void
-     */
-     public $data;
-    public function __construct($data)
+    public function __construct(public $data)
     {
-        $this->data = $data;
     }
 
-    /**
-     * Build the message.
-     *
-     * @return $this
-     */
-    public function build()
+    public function envelope(): Envelope
     {
-        return $this->view('mails.notification')
-                    ->subject('Support Ticket raised');
+        return new Envelope(subject: 'Support Ticket raised');
+    }
+
+    public function content(): Content
+    {
+        return new Content(view: 'mails.notification');
     }
 }

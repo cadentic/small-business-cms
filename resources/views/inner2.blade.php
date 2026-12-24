@@ -27,7 +27,7 @@
         <div id="app" app-data="true">
             <inner2component filename={{$fileName}}></inner2component>
         </div>
-        <script src="{{ mix('js/app.js') }}"></script>
+        @vite('resources/js/app.js')
     </body>
 
 </html>

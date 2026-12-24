@@ -1,7 +1,7 @@
 import React, { Component } from 'react'
 import styled from 'styled-components'
 import { properties } from '../../../constant'
-import Progress from 'react-progressbar';
+import Progress from '../../../../shared/Progress';
 import Button from '@material-ui/core/Button';
 import ArrowDropDownIcon from '@material-ui/icons/ArrowDropDown';
 import { CircularProgressbar, buildStyles } from 'react-circular-progressbar';

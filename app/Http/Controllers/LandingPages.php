@@ -9,9 +9,9 @@ class LandingPages extends Controller
   public function gotoFormA(Request $request){
     if($request->session()->get('role')=='admin'){
       $path1 = 'json/client_main/'.$request->fileName.'.json';
-      if(!file_exists($path1)){
-        $myFile = fopen($path1,"w");
-        copy('json/client_main/client_main_content.json',$path1);
+      if(!file_exists(public_path($path1))){
+        touch(public_path($path1));
+        copy(public_path('json/client_main/client_main_content.json'), public_path($path1));
       }
       return view('adminForms/mainForm')->with('fileName',$request->fileName);
     }
@@ -20,9 +20,9 @@ class LandingPages extends Controller
   public function sendData($fileName){
     $path1 = 'json/client_main/'.$fileName.'.json';
     $path2 = 'json/FormData/template_main/'.$fileName.'.json';
-    $datae = file_get_contents($path1);
+    $datae = file_get_contents(public_path($path1));
     $data = json_decode($datae);
-    $modi = file_get_contents($path2);
+    $modi = file_get_contents(public_path($path2));
     $mod = json_decode($modi);
     $data->banner->banner1->bg_img = $mod->image1 ==null ? $data->banner->banner1->bg_img : '../banners/main/'.$mod->image1;
     $data->banner->banner1->title = $mod->b1_t == null ? $data->banner->banner1->title : $mod->b1_t;
@@ -62,7 +62,7 @@ class LandingPages extends Controller
     $data->video->player->src = $mod->video == null ? $data->video->player->src : '../banners/main/'.$mod->video;
     $data->video->detail->title = $mod->b4_t == null ? $data->video->detail->title : $mod->b4_t;
     $data->video->detail->content = $mod->b4_c==null ? $data->video->detail->content : $mod->b4_c;
-    file_put_contents($path1,json_encode($data));
+    file_put_contents(public_path($path1),json_encode($data));
   }
   public function formPost(Request $request){
     if($request->session()->get('role')!='admin'){
@@ -70,40 +70,33 @@ class LandingPages extends Controller
     }
     if($request->Submit == 'Submit'){
       $path = 'json/FormData/template_main/'.$request->fileName.'.json';
-      if(!file_exists($path)){
-        $myFile = fopen($path,"w");
+      if(!file_exists(public_path($path))){
+        touch(public_path($path));
       }
       $imagename1=null;$imagename2=null;$videoname=null;
       $images = array();
       if($request->hasFile('image1')){
         $image = $request['image1'];
-        $imagename1=$image->getClientOriginalName();
-        $path1 = 'banners/main';
-        $image->move($path1,$imagename1);
+        $imagename1 = $this->storeUpload($image, $path1);
       }
       if($request->hasFile('image2')){
         $image = $request['image2'];
-        $imagename2=$image->getClientOriginalName();
-        $path1 = 'banners/main';
-        $image->move($path1,$imagename2);
+        $imagename2 = $this->storeUpload($image, $path1);
       }
       if($request->b3_i!=null){
         foreach($request->b3_i as $image){
-          $images[] = $image->getClientOriginalName();
-          $image->move('banners/main',$image->getClientOriginalName());
+          $images[] = $this->storeUpload($image, 'banners/main');
         }
       }
       if($request->hasFile('video')){
         $image = $request['video'];
-        $videoname=$image->getClientOriginalName();
-        $path1 = 'banners/main';
-        $image->move($path1,$videoname);
+        $videoname = $this->storeUpload($image, $path1);
       }
       $data = array('id'=>'1','b1_t'=>$request->b1_t,'b1_l'=>$request->b1_l,'b1_u'=>$request->b1_u,'b2_t'=>$request->b2_t,
                 'b2_l'=>$request->b2_l,'b2_u'=>$request->b2_u,'b3_t'=>$request->b3_t,'b3_c'=>$request->b3_c,
                 'b3_l1'=>$request->b3_l1,'b3_l2'=>$request->b3_l2,'b4_c'=>$request->b4_c,'b4_t'=>$request->b4_t,'image1'=>$imagename1,
                 'image2'=>$imagename2,'images'=>$images,'video'=>$videoname,'b5_l'=>$request->b5_l);
-      file_put_contents($path,json_encode($data));
+      file_put_contents(public_path($path),json_encode($data));
       $this->sendData($request->fileName);
       return 'Form Submitted Successfully';
     }
@@ -114,30 +107,26 @@ class LandingPages extends Controller
       $images = array();
       if($request->b3_i!=null){
         foreach($request->b3_i as $image){
-          $images[] = $image->getClientOriginalName();
-          $image->move($path1,$image->getClientOriginalName());
+          $images[] = $this->storeUpload($image, $path1);
         }
       }
       if($request->hasFile('image1')){
         $image = $request['image1'];
-        $imagename1=$image->getClientOriginalName();
-        $image->move($path1,$imagename1);
+        $imagename1 = $this->storeUpload($image, $path1);
       }
       if($request->hasFile('image2')){
         $image = $request['image2'];
-        $imagename2=$image->getClientOriginalName();
-        $image->move($path1,$imagename2);
+        $imagename2 = $this->storeUpload($image, $path1);
       }
       if($request->hasFile('video')){
         $image = $request['video'];
-        $videoname=$image->getClientOriginalName();
-        $image->move($path1,$videoname);
+        $videoname = $this->storeUpload($image, $path1);
       }
       $data = array('id'=>'1','b1_t'=>$request->b1_t,'b1_l'=>$request->b1_l,'b1_u'=>$request->b1_u,'b2_t'=>$request->b2_t,
                 'b2_l'=>$request->b2_l,'b2_u'=>$request->b2_u,'b3_t'=>$request->b3_t,'b3_c'=>$request->b3_c,
                 'b3_l1'=>$request->b3_l1,'b3_l2'=>$request->b3_l2,'b4_c'=>$request->b4_c,'b4_t'=>$request->b4_t,'image1'=>$imagename1,
                 'image2'=>$imagename2,'images'=>$images,'video'=>$videoname);
-      file_put_contents($path,json_encode($data));
+      file_put_contents(public_path($path),json_encode($data));
       return 'Form Saved as Draft';
     }
   }
@@ -145,9 +134,9 @@ class LandingPages extends Controller
   public function innerForm(Request $request){
     if($request->session()->get('role')=='admin'){
       $path1 = 'json/inner/'.$request->fileName.'.json';
-      if(!file_exists($path1)){
-        $myFile = fopen($path1,"w");
-        copy('json/inner/inner.json',$path1);
+      if(!file_exists(public_path($path1))){
+        touch(public_path($path1));
+        copy(public_path('json/inner/inner.json'), public_path($path1));
       }
       return view('adminForms/innerForm')->with('filename',$request->fileName);
     }
@@ -156,9 +145,9 @@ class LandingPages extends Controller
   public function sendDataInner($fileName){
     $path1 = 'json/FormData/template_inner/'.$fileName.'.json';
     $path2 = 'json/inner/'.$fileName.'.json';
-    $file = file_get_contents($path2);
+    $file = file_get_contents(public_path($path2));
     $data = json_decode($file);
-    $file1= file_get_contents($path1);
+    $file1= file_get_contents(public_path($path1));
     $mod = json_decode($file1);
     $data->section1->title = $mod->b1_t==null? $data->section1->title: $mod->b1_t;
     $data->section1->image = $mod->image1==null? $data->section1->image : '../banners/inner/'.$mod->image1;
@@ -191,7 +180,7 @@ class LandingPages extends Controller
       $data->section8->container[$num]->name = $mod->b3_c;
       $data->section8->container[$num]->description = $mod->b3_d;
     }
-    file_put_contents($path2,json_encode($data));
+    file_put_contents(public_path($path2),json_encode($data));
 
   }
   public function innerPost(Request $request){
@@ -204,24 +193,21 @@ class LandingPages extends Controller
       $imagename1=null;$imagename2=null;$imagename3=null;
       if($request->hasFile('image1')){
         $image = $request['image1'];
-        $imagename1 = $image->getClientOriginalName();
-        $image->move($path1,$imagename1);
+        $imagename1 = $this->storeUpload($image, $path1);
       }
       if($request->hasFile('image2')){
         $image = $request['image2'];
-        $imagename2 = $image->getClientOriginalName();
-        $image->move($path1,$imagename2);
+        $imagename2 = $this->storeUpload($image, $path1);
       }
       if($request->hasFile('image3')){
         $image = $request['image3'];
-        $imagename3 = $image->getClientOriginalName();
-        $image->move($path1,$imagename3);
+        $imagename3 = $this->storeUpload($image, $path1);
       }
       $data = array('id'=>'1','b1_t'=>$request->b1_t,'b1_s'=>$request->b1_s,'b1_d'=>$request->b1_d,
               'b2_n'=>$request->b2_n,'b2_l'=>$request->b2_l,'b2_d'=>$request->b2_d,
               'b3_n'=>$request->b3_n,'b3_c'=>$request->b3_c,'b3_d'=>$request->b3_d,'b3_t'=>$request->b3_t,
               'image1'=>$imagename1,'image2'=>$imagename2,'image3'=>$imagename3);
-      file_put_contents($path,json_encode($data));
+      file_put_contents(public_path($path),json_encode($data));
       $this->sendDataInner($request->fileName);
       return 'Form Submitted Successfully';
 
@@ -232,24 +218,21 @@ class LandingPages extends Controller
       $imagename1=null;$imagename2=null;$imagename3=null;
       if($request->hasFile('image1')){
         $image = $request['image1'];
-        $imagename1 = $image->getClientOriginalName();
-        $image->move($path1,$imagename1);
+        $imagename1 = $this->storeUpload($image, $path1);
       }
       if($request->hasFile('image2')){
         $image = $request['image2'];
-        $imagename2 = $image->getClientOriginalName();
-        $image->move($path1,$imagename2);
+        $imagename2 = $this->storeUpload($image, $path1);
       }
       if($request->hasFile('image3')){
         $image = $request['image3'];
-        $imagename3 = $image->getClientOriginalName();
-        $image->move($path1,$imagename3);
+        $imagename3 = $this->storeUpload($image, $path1);
       }
       $data = array('id'=>'1','b1_t'=>$request->b1_t,'b1_s'=>$request->b1_s,'b1_d'=>$request->b1_d,
               'b2_n'=>$request->b2_n,'b2_l'=>$request->b2_l,'b2_d'=>$request->b2_d,
               'b3_n'=>$request->b3_n,'b3_c'=>$request->b3_c,'b3_d'=>$request->b3_d,'b3_t'=>$request->b3_t,
               'image1'=>$imagename1,'image2'=>$imagename2,'image3'=>$imagename3);
-      file_put_contents($path,json_encode($data));
+      file_put_contents(public_path($path),json_encode($data));
       return 'Form Saved as Draft';
     }
   }
@@ -257,9 +240,9 @@ class LandingPages extends Controller
   public function innerForm2(Request $request){
     if($request->session()->get('role')=='admin'){
       $path = 'json/inner2/'.$request->fileName.'.json';
-      if(!file_exists($path)){
-        $myFile = fopen($path,"w");
-        copy('json/inner2/inner2.json',$path);
+      if(!file_exists(public_path($path))){
+        touch(public_path($path));
+        copy(public_path('json/inner2/inner2.json'), public_path($path));
       }
       return view('adminForms/innerForm2')->with('fileName',$request->fileName);
     }
@@ -268,8 +251,8 @@ class LandingPages extends Controller
   public function sendDataInner2($fileName){
     $path1 = 'json/inner2/'.$fileName.'.json';
     $path2 = 'json/FormData/template_inner2/'.$fileName.'.json';
-    $data1 = file_get_contents($path1);
-    $mod1 = file_get_contents($path2);
+    $data1 = file_get_contents(public_path($path1));
+    $mod1 = file_get_contents(public_path($path2));
     $data = json_decode($data1);
     $mod = json_decode($mod1);
     $data->section1->title = $mod->b1_t==null?$data->section1->title:$mod->b1_t;
@@ -294,9 +277,9 @@ class LandingPages extends Controller
     $data->section5->section5_sub->title = $mod->b4_t==null?$data->section5->section5_sub->title:$mod->b4_t;
     if($mod->b4_n!=null){
       $num = $mod->b4_n % 8;
-      $data->section5->section5_sub->contents[$num]->link = $b4_l;
-      $data->section5->section5_sub->contents[$num]->text = $b4_s;
-      $data->section5->section5_sub->contents[$num]->description=$b4_d;
+      $data->section5->section5_sub->contents[$num]->link = $mod->b4_l;
+      $data->section5->section5_sub->contents[$num]->text = $mod->b4_s;
+      $data->section5->section5_sub->contents[$num]->description=$mod->b4_d;
     }
     $data->section5->section5_sub1->title = $mod->b5_t==null?$data->section5->section5_sub1->title:$mod->b5_t;
     $data->section5->section5_sub1->description1 = $mod->b5_d==null?$data->section5->section5_sub1->description1:$mod->b5_d;
@@ -317,7 +300,7 @@ class LandingPages extends Controller
       $data->section7->contents[$num]->title = $mod->b7_t;
       $data->section7->contents[$num]->description = $mod->b7_d;
     }
-    file_put_contents($path1,json_encode($data));
+    file_put_contents(public_path($path1),json_encode($data));
 
   }
   public function innerPost2(Request $request){
@@ -330,38 +313,31 @@ class LandingPages extends Controller
       $imagename=null;$imagename1 = null;$imagename2= null;$imagename3 = null;$videoname1 = null;$videoname2 = null;$videoname3=null;
       if($request->hasFile('image')){
         $image = $request['image'];
-        $imagename = $image->getClientOriginalName();
-        $image->move($path1,$imagename);
+        $imagename = $this->storeUpload($image, $path1);
       }
       if($request->hasFile('image1')){
         $image = $request['image1'];
-        $imagename1 = $image->getClientOriginalName();
-        $image->move($path1,$imagename1);
+        $imagename1 = $this->storeUpload($image, $path1);
       }
       if($request->hasFile('image2')){
         $image = $request['image2'];
-        $imagename2 = $image->getClientOriginalName();
-        $image->move($path1,$imagename2);
+        $imagename2 = $this->storeUpload($image, $path1);
       }
       if($request->hasFile('image3')){
         $image = $request['image3'];
-        $imagename3 = $image->getClientOriginalName();
-        $image->move($path1,$imagename3);
+        $imagename3 = $this->storeUpload($image, $path1);
       }
       if($request->hasFile('video1')){
         $video = $request['video1'];
-        $videoname1 = $video->getClientOriginalName();
-        $video->move($path1,$videoname1);
+        $videoname1 = $this->storeUpload($video, $path1);
       }
       if($request->hasFile('video2')){
         $video = $request['video2'];
-        $videoname2 = $video->getClientOriginalName();
-        $video->move($path1,$videoname2);
+        $videoname2 = $this->storeUpload($video, $path1);
       }
       if($request->hasFile('video3')){
         $video = $request['video3'];
-        $videoname3 = $video->getClientOriginalName();
-        $video->move($path1,$videoname3);
+        $videoname3 = $this->storeUpload($video, $path1);
       }
       $data = array('id'=>'1','b1_t'=>$request->b1_t,'b1_s'=>$request->b1_s,'b1_d'=>$request->b1_d,'b1_l'=>$request->b1_l,
             'b2_t'=>$request->b2_t,'b2_n'=>$request->b2_n,'b2_s'=>$request->b2_s,'b2_d'=>$request->b2_d,'b3_t'=>$request->b3_t,
@@ -370,7 +346,7 @@ class LandingPages extends Controller
             'b5_l2'=>$request->b5_l2,'b6_t'=>$request->b6_t,'b6_n'=>$request->b6_n,'b6_d'=>$request->b6_d,'b7_t'=>$request->b7_t,
             'b7_n'=>$request->b7_n,'b7_d'=>$request->b7_d,'image1'=>$imagename1,'image2'=>$imagename2,'image3'=>$imagename3,
             'video1'=>$videoname1,'video2'=>$videoname2,'video3'=>$videoname3,'image'=>$imagename);
-      file_put_contents($path,json_encode($data));
+      file_put_contents(public_path($path),json_encode($data));
       $this->sendDataInner2($request->fileName);
       return 'Form Saved Successfully';
     }
@@ -380,38 +356,31 @@ class LandingPages extends Controller
       $imagename=null;$imagename1 = null;$imagename2= null;$imagename3 = null;$videoname1 = null;$videoname2 = null;$videoname3=null;
       if($request->hasFile('image')){
         $image = $request['image'];
-        $imagename = $image->getClientOriginalName();
-        $image->move($path1,$imagename);
+        $imagename = $this->storeUpload($image, $path1);
       }
       if($request->hasFile('image1')){
         $image = $request['image1'];
-        $imagename1 = $image->getClientOriginalName();
-        $image->move($path1,$imagename1);
+        $imagename1 = $this->storeUpload($image, $path1);
       }
       if($request->hasFile('image2')){
         $image = $request['image2'];
-        $imagename2 = $image->getClientOriginalName();
-        $image->move($path1,$imagename2);
+        $imagename2 = $this->storeUpload($image, $path1);
       }
       if($request->hasFile('image3')){
         $image = $request['image3'];
-        $imagename3 = $image->getClientOriginalName();
-        $image->move($path1,$imagename3);
+        $imagename3 = $this->storeUpload($image, $path1);
       }
       if($request->hasFile('video1')){
         $video = $request['video1'];
-        $videoname1 = $video->getClientOriginalName();
-        $video->move($path1,$videoname1);
+        $videoname1 = $this->storeUpload($video, $path1);
       }
       if($request->hasFile('video2')){
         $video = $request['video2'];
-        $videoname2 = $video->getClientOriginalName();
-        $video->move($path1,$videoname2);
+        $videoname2 = $this->storeUpload($video, $path1);
       }
       if($request->hasFile('video3')){
         $video = $request['video3'];
-        $videoname3 = $video->getClientOriginalName();
-        $video->move($path1,$videoname3);
+        $videoname3 = $this->storeUpload($video, $path1);
       }
       $data = array('id'=>'1','b1_t'=>$request->b1_t,'b1_s'=>$request->b1_s,'b1_d'=>$request->b1_d,'b1_l'=>$request->b1_l,
             'b2_t'=>$request->b2_t,'b2_n'=>$request->b2_n,'b2_s'=>$request->b2_s,'b2_d'=>$request->b2_d,'b3_t'=>$request->b3_t,
@@ -420,7 +389,7 @@ class LandingPages extends Controller
             'b5_l2'=>$request->b5_l2,'b6_t'=>$request->b6_t,'b6_n'=>$request->b6_n,'b6_d'=>$request->b6_d,'b7_t'=>$request->b7_t,
             'b7_n'=>$request->b7_n,'b7_d'=>$request->b7_d,'image1'=>$imagename1,'image2'=>$imagename2,'image3'=>$imagename3,
             'video1'=>$videoname1,'video2'=>$videoname2,'video3'=>$videoname3,'image'=>$imagename);
-      file_put_contents($path,json_encode($data));
+      file_put_contents(public_path($path),json_encode($data));
       return 'Form Saved As Draft';
     }
   }
@@ -428,9 +397,9 @@ class LandingPages extends Controller
   public function innerForm3(Request $request){
     if($request->session()->get('role')=='admin'){
       $path = 'json/inner3/'.$request->fileName.'.json';
-      if(!file_exists($path)){
-        $myFile = fopen($path,"w");
-        copy('json/inner3/inner3.json',$path);
+      if(!file_exists(public_path($path))){
+        touch(public_path($path));
+        copy(public_path('json/inner3/inner3.json'), public_path($path));
       }
       return view('adminForms/innerForm3')->with('fileName',$request->fileName);
     }
@@ -439,8 +408,8 @@ class LandingPages extends Controller
   public function sendDataInner3($fileName){
     $path1 = 'json/inner3/'.$fileName.'.json';
     $path2 = 'json/FormData/template_inner3/'.$fileName.'.json';
-    $data1 = file_get_contents($path1);
-    $mod1 = file_get_contents($path2);
+    $data1 = file_get_contents(public_path($path1));
+    $mod1 = file_get_contents(public_path($path2));
     $data = json_decode($data1);
     $mod = json_decode($mod1);
     $data->section1->title = $mod->b1_t==null? $data->section1->title: $mod->b1_t;
@@ -496,7 +465,7 @@ class LandingPages extends Controller
         $data->section9->container3[$num]->title = $mod->b4_t;
       }
     }
-    file_put_contents($path1,json_encode($data));
+    file_put_contents(public_path($path1),json_encode($data));
   }
   public function innerPost3(Request $request){
     if($request->session()->get('role')!='admin'){
@@ -508,35 +477,30 @@ class LandingPages extends Controller
         $imagename1=null;$imagename2=null;$imagename3=null;$videoname1=null;$imagename4=null;
         if($request->hasFile('video1')){
           $video = $request['video1'];
-          $videoname1 = $video->getClientOriginalName();
-          $video->move($path1,$videoname1);
+          $videoname1 = $this->storeUpload($video, $path1);
         }
         if($request->hasFile('image1')){
           $image = $request['image1'];
-          $imagename1 = $image->getClientOriginalName();
-          $image->move($path1,$imagename1);
+          $imagename1 = $this->storeUpload($image, $path1);
         }
         if($request->hasFile('image2')){
           $image = $request['image2'];
-          $imagename2 = $image->getClientOriginalName();
-          $image->move($path1,$imagename2);
+          $imagename2 = $this->storeUpload($image, $path1);
         }
         if($request->hasFile('image3')){
           $image = $request['image3'];
-          $imagename3 = $image->getClientOriginalName();
-          $image->move($path1,$imagename3);
+          $imagename3 = $this->storeUpload($image, $path1);
         }
         if($request->hasFile('image4')){
           $image = $request['image4'];
-          $imagename4 = $image->getClientOriginalName();
-          $image->move($path1,$imagename4);
+          $imagename4 = $this->storeUpload($image, $path1);
         }
         $data = array('id'=>'1','b1_t'=>$request->b1_t,'b1_l'=>$request->b1_l,'b1_s'=>$request->b1_s,'b1_d'=>$request->b1_d,
                 'b2_n'=>$request->b2_n,'b2_l'=>$request->b2_l,'b2_d'=>$request->b2_d,
                 'b3_n'=>$request->b3_n,'b3_c'=>$request->b3_c,'b3_d'=>$request->b3_d,'b3_t'=>$request->b3_t,
                 'b4_t'=>$request->b4_t,'b4_n'=>$request->b4_n,'b4_l'=>$request->b4_l,
                 'image1'=>$imagename1,'image2'=>$imagename2,'image3'=>$imagename3,'video1'=>$videoname1,'image4'=>$imagename4);
-        file_put_contents($path,json_encode($data));
+        file_put_contents(public_path($path),json_encode($data));
         $this->sendDataInner3($request->fileName);
         return 'Form Submitted Successfully';
     }
@@ -546,35 +510,30 @@ class LandingPages extends Controller
       $imagename1=null;$imagename2=null;$imagename3=null;$videoname1=null;$imagename4=null;
       if($request->hasFile('video1')){
         $video = $request['video1'];
-        $videoname1 = $video->getClientOriginalName();
-        $video->move($path1,$videoname1);
+        $videoname1 = $this->storeUpload($video, $path1);
       }
       if($request->hasFile('image1')){
         $image = $request['image1'];
-        $imagename1 = $image->getClientOriginalName();
-        $image->move($path1,$imagename1);
+        $imagename1 = $this->storeUpload($image, $path1);
       }
       if($request->hasFile('image2')){
         $image = $request['image2'];
-        $imagename2 = $image->getClientOriginalName();
-        $image->move($path1,$imagename2);
+        $imagename2 = $this->storeUpload($image, $path1);
       }
       if($request->hasFile('image3')){
         $image = $request['image3'];
-        $imagename3 = $image->getClientOriginalName();
-        $image->move($path1,$imagename3);
+        $imagename3 = $this->storeUpload($image, $path1);
       }
       if($request->hasFile('image4')){
         $image = $request['image4'];
-        $imagename4 = $image->getClientOriginalName();
-        $image->move($path1,$imagename4);
+        $imagename4 = $this->storeUpload($image, $path1);
       }
       $data = array('id'=>'1','b1_t'=>$request->b1_t,'b1_l'=>$request->b1_l,'b1_s'=>$request->b1_s,'b1_d'=>$request->b1_d,
               'b2_n'=>$request->b2_n,'b2_l'=>$request->b2_l,'b2_d'=>$request->b2_d,
               'b3_n'=>$request->b3_n,'b3_c'=>$request->b3_c,'b3_d'=>$request->b3_d,'b3_t'=>$request->b3_t,
               'b4_t'=>$request->b4_t,'b4_n'=>$request->b4_n,'b4_l'=>$request->b4_l,
               'image1'=>$imagename1,'image2'=>$imagename2,'image3'=>$imagename3,'video1'=>$videoname1,'image4'=>$imagename4);
-      file_put_contents($path,json_encode($data));
+      file_put_contents(public_path($path),json_encode($data));
       return 'Form Saved as Draft';
     }
   }
@@ -582,9 +541,9 @@ class LandingPages extends Controller
   public function innerForm4(Request $request){
     if($request->session()->get('role')=='admin'){
       $path1 = 'json/inner4/'.$request->fileName.'.json';
-      if(!file_exists($path1)){
-        $myFile = fopen($path1,"w");
-        copy('json/inner4/inner4.json',$path1);
+      if(!file_exists(public_path($path1))){
+        touch(public_path($path1));
+        copy(public_path('json/inner4/inner4.json'), public_path($path1));
       }
       return view('adminForms/innerForm4')->with('filename',$request->fileName);
     }
@@ -593,8 +552,8 @@ class LandingPages extends Controller
   public function sendDataInner4($fileName){
     $path1 = 'json/inner4/'.$fileName.'.json';
     $path2 = 'json/FormData/template_inner4/'.$fileName.'.json';
-    $data = json_decode(file_get_contents($path1));
-    $mod = json_decode(file_get_contents($path2));
+    $data = json_decode(file_get_contents(public_path($path1)));
+    $mod = json_decode(file_get_contents(public_path($path2)));
     $data->video_banner->src = $mod->video1==null?$data->video_banner->src: '../banners/inner4/'.$mod->video1;
     $data->video_banner->text->p = $mod->b1_t==null?$data->video_banner->text->p: $mod->b1_t;
     $data->innovation->sub_title = $mod->b2_t==null?$data->innovation->sub_title:$mod->b2_t;
@@ -681,7 +640,7 @@ class LandingPages extends Controller
         $data->work->contents[] = $object;
       }
     }
-    file_put_contents($path1,json_encode($data));
+    file_put_contents(public_path($path1),json_encode($data));
   }
   public function innerPost4(Request $request){
     if($request->session()->get('role')!='admin'){
@@ -689,41 +648,36 @@ class LandingPages extends Controller
     }
     if($request->Submit == 'Submit'){
       $path = 'json/FormData/template_inner4/'.$request->fileName.'.json';
-      if(!file_exists($path)){
-        $myFile = fopen($path,"w");
+      if(!file_exists(public_path($path))){
+        touch(public_path($path));
       }
       $path1 = 'banners/inner4';
       $videoname1 = null;$videoname2=null;
       $images[]=null;$videos = array();$images2 = array();$b7_i=array();
       if($request->b7_t[0]!=null){
         foreach($request->b7_i as $image){
-          $b7_i[] = $image->getClientOriginalName();
-          $image->move($path1,$image->getClientOriginalName());
+          $b7_i[] = $this->storeUpload($image, $path1);
         }
       }
       if($request->b6_t[0]!=null){
         foreach($request->b6_i as $image){
-          $images2[] = $image->getClientOriginalName();
-          $image->move($path1,$image->getClientOriginalName());
+          $images2[] = $this->storeUpload($image, $path1);
         }
       }
       if($request->b4_i!=null){
         foreach($request->b4_i as $image){
-          $images[] = $image->getClientOriginalName();
-          $image->move($path1,$image->getClientOriginalName());
+          $images[] = $this->storeUpload($image, $path1);
         }
       }
       if($request->b3_v!=null){
         foreach($request->b3_v as $video){
-          $videos[] = $video->getClientOriginalName();
-          $video->move($path1,$video->getClientOriginalName());
+          $videos[] = $this->storeUpload($video, $path1);
         }
       }
       array_splice($images,0,1);
       if($request->hasFile('video1')){
         $video = $request['video1'];
-        $videoname1 = $video->getClientOriginalName();
-        $video->move($path1,$videoname1);
+        $videoname1 = $this->storeUpload($video, $path1);
       }
       $array = array('id'=>'1','b1_t'=>$request->b1_t,'b2_t'=>$request->b2_t,'b2_l'=>$request->b2_l,
               'b2_d'=>$request->b2_d,'b3_t'=>$request->b3_t,'b3_l'=>$request->b3_l,'video1'=>$videoname1,
@@ -732,47 +686,42 @@ class LandingPages extends Controller
               'b6_t'=>$request->b6_t,'b6_d'=>$request->b6_d,'b6_i'=>$images2,'heading'=>$request->heading,
               'b7_t'=>$request->b7_t,'b7_d'=>$request->b7_d,'b7_i'=>$b7_i,'b8_t'=>$request->b8_t,
               'b8_d'=>$request->b8_d);
-      file_put_contents($path,json_encode($array));
+      file_put_contents(public_path($path),json_encode($array));
       $this->sendDataInner4($request->fileName);
       return 'Form Saved Successfully';
     }
     else if($request->Submit=='Save as Draft'){
       $path = 'json/draft_inner4/'.$request->fileName.'.json';
-      if(!file_exists($path)){
-        $myFile = fopen($path,"w");
+      if(!file_exists(public_path($path))){
+        touch(public_path($path));
       }
       $path1 = 'json/draft_inner4';
       $videoname1 = null;$videoname2=null;
       $images[]=null;$videos = array();$images2 = array();$b7_i=array();
       if($request->b7_t[0]!=null){
         foreach($request->b7_i as $image){
-          $b7_i[] = $image->getClientOriginalName();
-          $image->move($path1,$image->getClientOriginalName());
+          $b7_i[] = $this->storeUpload($image, $path1);
         }
       }
       if($request->b6_t[0]!=null){
         foreach($request->b6_i as $image){
-          $images2[] = $image->getClientOriginalName();
-          $image->move($path1,$image->getClientOriginalName());
+          $images2[] = $this->storeUpload($image, $path1);
         }
       }
       if($request->b4_i!=null){
         foreach($request->b4_i as $image){
-          $images[] = $image->getClientOriginalName();
-          $image->move($path1,$image->getClientOriginalName());
+          $images[] = $this->storeUpload($image, $path1);
         }
       }
       if($request->b3_v!=null){
         foreach($request->b3_v as $video){
-          $videos[] = $video->getClientOriginalName();
-          $video->move($path1,$video->getClientOriginalName());
+          $videos[] = $this->storeUpload($video, $path1);
         }
       }
       array_splice($images,0,1);
       if($request->hasFile('video1')){
         $video = $request['video1'];
-        $videoname1 = $video->getClientOriginalName();
-        $video->move($path1,$videoname1);
+        $videoname1 = $this->storeUpload($video, $path1);
       }
       $array = array('id'=>'1','b1_t'=>$request->b1_t,'b2_t'=>$request->b2_t,'b2_l'=>$request->b2_l,
               'b2_d'=>$request->b2_d,'b3_t'=>$request->b3_t,'b3_l'=>$request->b3_l,'video1'=>$videoname1,
@@ -781,7 +730,7 @@ class LandingPages extends Controller
               'b6_t'=>$request->b6_t,'b6_d'=>$request->b6_d,'b6_i'=>$images2,'heading'=>$request->heading,
               'b7_t'=>$request->b7_t,'b7_d'=>$request->b7_d,'b7_i'=>$b7_i,'b8_t'=>$request->b8_t,
               'b8_d'=>$request->b8_d);
-      file_put_contents($path,json_encode($array));
+      file_put_contents(public_path($path),json_encode($array));
       return 'Form Saved as Draft';
     }
   }
@@ -789,9 +738,9 @@ class LandingPages extends Controller
   public function innerFormBlank(Request $request){
     if($request->session()->get('role')=='admin'){
       $path = 'json/innerblank/'.$request->fileName.'.json';
-      if(!file_exists($path)){
-        $myFile = fopen($path,"w");
-        copy('json/innerblank/innerblank.json',$path);
+      if(!file_exists(public_path($path))){
+        touch(public_path($path));
+        copy(public_path('json/innerblank/innerblank.json'), public_path($path));
       }
       return view('adminForms/innerFormBlank')->with('fileName',$request->fileName);
     }
@@ -799,8 +748,8 @@ class LandingPages extends Controller
   }
   public function sendDataInnerBlank($fileName){
     $path1 = 'json/innerblank/'.$fileName.'.json';
-    $data = json_decode(file_get_contents($path1));
-    $mod = json_decode(file_get_contents('json/FormData/template_blank/'.$fileName.'.json'));
+    $data = json_decode(file_get_contents(public_path($path1)));
+    $mod = json_decode(file_get_contents(public_path('json/FormData/template_blank/'.$fileName.'.json')));
     if($mod->b1_l[0]!=null){
       $data->section1->nav=array();
       for($i=0;$i<count($mod->b1_l);$i++){
@@ -826,7 +775,7 @@ class LandingPages extends Controller
         $data->section1->ul_2[] = $mod->points2[$i];
       }
     }
-    file_put_contents($path1,json_encode($data));
+    file_put_contents(public_path($path1),json_encode($data));
   }
   public function innerPostBlank(Request $request){
     if($request->session()->get('role')!='admin'){
@@ -837,7 +786,7 @@ class LandingPages extends Controller
       $data = array('b1_l'=>$request->b1_l,'b1_t'=>$request->b1_t,'topic'=>$request->topic,
             'subtitle1'=>$request->subtitle1,'points1'=>$request->points1,'subtitle2'=>$request->subtitle2,
           'subtitle3'=>$request->subtitle3,'points2'=>$request->points2);
-      file_put_contents($path,json_encode($data));
+      file_put_contents(public_path($path),json_encode($data));
       $this->sendDataInnerBlank($request->fileName);
       return 'Form Submitted Successfully';
     }
@@ -845,7 +794,7 @@ class LandingPages extends Controller
       $path = 'json/draft_blank/'.$request->fileName.'.json';
       $data = array('b1_l'=>$request->b1_l,'b1_t'=>$request->b1_t,'topic'=>$request->topic,
             'subtitle1'=>$request->subtitle1,'points1'=>$request->points1);
-      file_put_contents($path,json_encode($data));
+      file_put_contents(public_path($path),json_encode($data));
       return 'Form Saved as Draft';
     }
   }
@@ -853,9 +802,9 @@ class LandingPages extends Controller
   public function innerFormBlank1(Request $request){
     if($request->session()->get('role')=='admin'){
       $path = 'json/innerblank2/'.$request->fileName.'.json';
-      if(!file_exists($path)){
-        $myFile = fopen($path,"w");
-        copy('json/innerblank2/innerblank2.json',$path);
+      if(!file_exists(public_path($path))){
+        touch(public_path($path));
+        copy(public_path('json/innerblank2/innerblank2.json'), public_path($path));
       }
       return view('adminForms/innerFormBlank1')->with('fileName',$request->fileName);
     }
@@ -864,8 +813,8 @@ class LandingPages extends Controller
   public function sendDataInnerBlank2($fileName){
     $path1 = 'json/innerblank2/'.$fileName.'.json';
     $path2 = 'json/FormData/template_blank2/'.$fileName.'.json';
-    $mod = json_decode(file_get_contents($path2));
-    $data = json_decode(file_get_contents($path1));
+    $mod = json_decode(file_get_contents(public_path($path2)));
+    $data = json_decode(file_get_contents(public_path($path1)));
     if($mod->b1l_t[0]!=null){
       $data->section1->carousel1=array();
       for($i=0;$i<count($mod->b1l_t);$i++){
@@ -916,7 +865,7 @@ class LandingPages extends Controller
           $data->section2->content2[] = $object;
         }
       }
-    file_put_contents($path1,json_encode($data));
+    file_put_contents(public_path($path1),json_encode($data));
   }
   public function innerPostBlank1(Request $request){
     if($request->session()->get('role')!='admin'){
@@ -926,14 +875,13 @@ class LandingPages extends Controller
       $path = 'json/FormData/template_blank2/'.$request->fileName.'.json';
       $image1=null;
       if($request->image1!=null){
-        $image1 = $request->image1->getClientOriginalName();
-        $request->image1->move('banners/blank2',$image1);
+        $image1 = $this->storeUpload($request->image1, 'banners/blank2');
       }
       $data = array('b1l_t'=>$request->b1l_t,'b1l_d'=>$request->b1l_d,'b1l_l'=>$request->b1l_l,
                 'b1r_t'=>$request->b1r_t,'b1r_d'=>$request->b1r_d,'b1r_l'=>$request->b1r_l,
               'b2_t'=>$request->b2_t,'image1'=>$image1,'b2t_t'=>$request->b2t_t,'b2t_d'=>$request->b2t_d,
               'b2t_l'=>$request->b2t_l,'b2b_t'=>$request->b2b_t,'b2b_d'=>$request->b2b_d,'b2b_l'=>$request->b2b_l);
-      file_put_contents($path,json_encode($data));
+      file_put_contents(public_path($path),json_encode($data));
       $this->sendDataInnerBlank2($request->fileName);
       return 'Form Submitted Successfully';
 
@@ -942,7 +890,7 @@ class LandingPages extends Controller
       $path = 'json/draft_blank2/'.$request->fileName.'.json';
       $data = array('b1l_t'=>$request->b1l_t,'b1l_d'=>$request->b1l_d,'b1l_l'=>$request->b1l_l,
                 'b1r_t'=>$request->b1r_t,'b1r_d'=>$request->b1r_d,'b1r_l'=>$request->b1r_l);
-      file_put_contents($path,json_encode($data));
+      file_put_contents(public_path($path),json_encode($data));
       return 'Form Saved as Draft';
     }
   }

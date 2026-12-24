@@ -2,24 +2,40 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\JsonStore;
 use Illuminate\Http\Request;
 
 class SaveFormDataController extends Controller
 {
-    private $writableFiles = [
+    /** Settings files the admin panel may overwrite in public/json. */
+    private const ADMIN_FILES = [
         'personnalization',
         'tab12-search',
         'theme-data',
         'theme-colors',
-        'main-topbar-search',
-        'login'
     ];
 
-    public function save($file, Request $request)
+    /** Files any visitor's page may write (the top bar search box). */
+    private const PUBLIC_FILES = [
+        'main-topbar-search',
+    ];
+
+    public function save(string $file, Request $request)
     {
-        if (!in_array($file, $this->writableFiles))
+        $isAdmin = $request->session()->get('role') === 'admin';
+
+        if (! in_array($file, self::PUBLIC_FILES, true) && ! ($isAdmin && in_array($file, self::ADMIN_FILES, true))) {
             abort(403, "File {$file} is not writable!");
-        $file = public_path("json/{$file}.json");
-        file_put_contents($file, $request->getContent());
+        }
+
+        $content = $request->getContent();
+
+        if (strlen($content) > 1024 * 1024 || ! json_validate($content)) {
+            abort(422, 'The data must be valid JSON under 1 MB.');
+        }
+
+        JsonStore::write(JsonStore::publicPath("{$file}.json"), $content);
+
+        return response()->noContent();
     }
 }

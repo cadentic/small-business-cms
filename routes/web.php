@@ -1,112 +1,131 @@
 <?php
 
+use App\Http\Controllers\AdminController;
+use App\Http\Controllers\ContactUsController;
+use App\Http\Controllers\DownloadResourcesController;
+use App\Http\Controllers\EnquiryController;
+use App\Http\Controllers\IndexController;
+use App\Http\Controllers\InvoiceController;
+use App\Http\Controllers\LandingPages;
+use App\Http\Controllers\MailController;
+use App\Http\Controllers\PasswordController;
+use App\Http\Controllers\SaveFormDataController;
+use App\Http\Controllers\SearchQuestionsController;
+use App\Http\Controllers\TransactionHistoryController;
+use App\Http\Controllers\WhatsappNotificationsController;
+use Illuminate\Support\Facades\Route;
+
+// Page and data file names may only use letters, digits, "_" and "-",
+// so a request can never reach a path outside its folder.
+Route::pattern('fileName', '[A-Za-z0-9_-]+');
+Route::pattern('file', '[A-Za-z0-9_-]+');
+Route::pattern('id', '[0-9]+');
+Route::pattern('ticket_id', '[0-9]+');
+
+Route::get('/', [IndexController::class, 'index']);
+
 /*
-|--------------------------------------------------------------------------
-| Web Routes
-|--------------------------------------------------------------------------
-|
-| Here is where you can register web routes for your application. These
-| routes are loaded by the RouteServiceProvider within a group which
-| contains the "web" middleware group. Now create something great!
-|
+| Public site
 */
+Route::controller(IndexController::class)->group(function () {
+    Route::get('/client_main/{fileName}', 'gotoMain');
+    Route::get('/client_inner/{fileName}', 'gotoInner');
+    Route::get('/client_inner2/{fileName}', 'gotoInner2');
+    Route::get('/client_inner3/{fileName}', 'gotoInner3');
+    Route::get('/client_inner4/{fileName}', 'gotoInner4');
+    Route::get('/client_innerblank/{fileName}', 'gotoInnerblank');
+    Route::get('/client_innerblank2/{fileName}', 'gotoInnerblank2');
 
-// Route::get('/', function () {
-//     return view('welcome');
-// });
+    Route::get('/import_menu', 'import_menu');
+    Route::get('/import_client_main', 'import_client_main');
 
-Route::get('/', 'IndexController@index');
+    // Registration
+    Route::get('/employeeregistration', 'gotoLoginOne');
+    Route::get('/businessproject', 'gotoLoginTwo');
+    Route::get('/businessregistration', 'gotoLoginThree');
+    Route::get('/employeeproject', 'gotoLoginFour');
+    Route::post('/employeeregistration', 'postLoginOne')->middleware('throttle:10,1');
+    Route::post('/businessregistration', 'postLoginThree')->middleware('throttle:10,1');
+    Route::post('/businessproject', 'postLoginTwo')->middleware('throttle:10,1');
+    Route::post('/employeeproject', 'postLoginFour')->middleware('throttle:10,1');
+    Route::post('/sendotp', 'sendOtp')->middleware('throttle:5,1');
+    Route::post('/validateotp', 'validateOtp')->middleware('throttle:10,1');
 
-Route::get('/admin', 'IndexController@gotoAdmin');
+    // Sign in
+    Route::view('/login', 'login');
+    Route::post('/login', 'login')->middleware('throttle:10,1');
+    Route::get('/logout', 'logout');
+});
 
-Route::get('/admin/formA/{fileName}','LandingPages@gotoFormA');
-Route::post('/admin/formA/{fileName}','LandingPages@formPost');
+Route::post('/sendemail', [MailController::class, 'sendEmail'])->middleware('throttle:5,1');
+Route::post('/validateemail', [MailController::class, 'validateEmail'])->middleware('throttle:10,1');
 
-Route::get('/admin/innerForm/{fileName}','LandingPages@innerForm');
-Route::post('/admin/innerForm/{fileName}','LandingPages@innerPost');
+Route::get('whatsapp', [WhatsappNotificationsController::class, 'index']);
+Route::get('/enquiry', [EnquiryController::class, 'index']);
+Route::post('/enquiry', [EnquiryController::class, 'post'])->middleware('throttle:10,1');
 
-Route::get('/admin/innerForm2/{fileName}','LandingPages@innerForm2');
-Route::post('/admin/innerForm2/{fileName}','LandingPages@innerPost2');
+Route::get('searchfaq', [SearchQuestionsController::class, 'index']);
+Route::get('forgot-password', [PasswordController::class, 'renew']);
+Route::get('download', [DownloadResourcesController::class, 'index']);
 
-Route::get('/admin/innerForm3/{fileName}','LandingPages@innerForm3');
-Route::post('/admin/innerForm3/{fileName}','LandingPages@innerPost3');
+Route::controller(ContactUsController::class)->group(function () {
+    Route::get('contact', 'index');
+    Route::get('contact/{ticket_id}', 'show');
+    Route::post('contact/{ticket_id}', 'update')->middleware('throttle:10,1');
+    Route::get('contact-us', 'create');
+    Route::post('contact-us', 'createPost')->middleware('throttle:5,1');
+});
 
-Route::get('/admin/innerForm4/{fileName}','LandingPages@innerForm4');
-Route::post('/admin/innerForm4/{fileName}','LandingPages@innerPost4');
+Route::get('transaction-history', [TransactionHistoryController::class, 'getHistory']);
 
-Route::get('/admin/innerFormBlank/{fileName}','LandingPages@innerFormBlank');
-Route::post('/admin/innerFormBlank/{fileName}','LandingPages@innerPostBlank');
+// Writes to whitelisted settings files; the controller decides which need an admin.
+Route::post('save-json/{file}', [SaveFormDataController::class, 'save'])->middleware('throttle:30,1');
 
-Route::get('/admin/innerFormBlank1/{fileName}','LandingPages@innerFormBlank1');
-Route::post('/admin/innerFormBlank1/{fileName}','LandingPages@innerPostBlank1');
+Route::get('/employee', [IndexController::class, 'gotoEmployee'])->middleware('role:admin,employee');
 
-Route::get('/admin/{any}', 'IndexController@gotoAdmin')->where('any', '.*');
+/*
+| Signed-in users (admin, employee or business)
+*/
+Route::middleware('role:admin,employee,business')->group(function () {
+    Route::get('/createinvoice', [InvoiceController::class, 'create']);
+    Route::get('/allinvoices', [InvoiceController::class, 'showAll']);
+    Route::post('/invoice/create', [InvoiceController::class, 'invoiceCreate']);
+    Route::get('/invoices/all', [AdminController::class, 'getInvoices']);
+    Route::get('/products/all', [AdminController::class, 'getProducts']);
+});
 
+/*
+| Admin only
+*/
+Route::middleware('role:admin')->group(function () {
+    Route::controller(LandingPages::class)->prefix('admin')->group(function () {
+        Route::get('/formA/{fileName}', 'gotoFormA');
+        Route::post('/formA/{fileName}', 'formPost');
+        Route::get('/innerForm/{fileName}', 'innerForm');
+        Route::post('/innerForm/{fileName}', 'innerPost');
+        Route::get('/innerForm2/{fileName}', 'innerForm2');
+        Route::post('/innerForm2/{fileName}', 'innerPost2');
+        Route::get('/innerForm3/{fileName}', 'innerForm3');
+        Route::post('/innerForm3/{fileName}', 'innerPost3');
+        Route::get('/innerForm4/{fileName}', 'innerForm4');
+        Route::post('/innerForm4/{fileName}', 'innerPost4');
+        Route::get('/innerFormBlank/{fileName}', 'innerFormBlank');
+        Route::post('/innerFormBlank/{fileName}', 'innerPostBlank');
+        Route::get('/innerFormBlank1/{fileName}', 'innerFormBlank1');
+        Route::post('/innerFormBlank1/{fileName}', 'innerPostBlank1');
+    });
 
-Route::get('/employeeregistration', 'IndexController@gotoLoginOne');
-Route::get('/businessproject', 'IndexController@gotoLoginTwo');
-Route::get('/businessregistration', 'IndexController@gotoLoginThree');
-Route::post('/employeeregistration', 'IndexController@postLoginOne');
-Route::post('/businessregistration', 'IndexController@postLoginThree');
-Route::post('/businessproject', 'IndexController@postLoginTwo');
-Route::post('/sendotp', 'IndexController@sendOtp');
-Route::post('/validateotp', 'IndexController@validateOtp');
-Route::post('/sendemail', 'MailController@sendEmail');
-Route::post('/validateemail', 'MailController@validateEmail');
-//Route::view('/agreement', 'agreement');
-Route::get('/employeeproject', 'IndexController@gotoLoginFour');
-Route::post('/employeeproject', 'IndexController@postLoginFour');
+    Route::get('/admin', [IndexController::class, 'gotoAdmin']);
+    Route::get('/admin/{any}', [IndexController::class, 'gotoAdmin'])->where('any', '.*');
 
-Route::get('/client_main/{fileName}', 'IndexController@gotoMain');
-Route::get('/client_inner/{fileName}', 'IndexController@gotoInner');
-Route::get('/client_inner2/{fileName}', 'IndexController@gotoInner2');
-Route::get('/client_inner3/{fileName}', 'IndexController@gotoInner3');
-Route::get('/client_inner4/{fileName}', 'IndexController@gotoInner4');
+    Route::post('/export_menu', [IndexController::class, 'export_menu']);
+    Route::post('/product/add', [AdminController::class, 'addProduct']);
+    Route::post('save-to-json', [ContactUsController::class, 'save_to_json']);
 
-Route::get('/client_innerblank/{fileName}', 'IndexController@gotoInnerblank');
-Route::get('/client_innerblank2/{fileName}', 'IndexController@gotoInnerblank2');
-
-
-
-Route::get('/import_menu', 'IndexController@import_menu');
-Route::post('/export_menu', 'IndexController@export_menu');
-
-Route::get('/import_client_main', 'IndexController@import_client_main');
-
-
-# Additional menu
-Route::get('whatsapp', 'WhatsappNotificationsController@index');
-
-Route::get('/enquiry','EnquiryController@index');
-Route::post('/enquiry','EnquiryController@post');
-Route::get('/products/all','AdminController@getProducts');
-Route::post('/product/add','AdminController@addProduct');
-Route::post('/invoice/create','InvoiceController@invoiceCreate');
-Route::get('/invoices/all','AdminController@getInvoices');
-//end
-
-Route::get('searchfaq', 'SearchQuestionsController@index');
-Route::get('contact', 'ContactUsController@index');
-Route::get('contact/{ticket_id}', 'ContactUsController@show');
-Route::post('contact/{ticket_id}', 'ContactUsController@update');
-Route::get('forgot-password', 'PasswordController@renew');
-Route::get('download', 'DownloadResourcesController@index');
-Route::get('contact-us', 'ContactUsController@create');
-Route::post('contact-us', 'ContactUsController@createPost');
-Route::post('save-to-json', 'ContactUsController@save_to_json');
-
-
-Route::get('transaction-history','TransactionHistoryController@getHistory');
-
-Route::post('save-json/{file}', 'SaveFormDataController@save');
-Route::get('/businessregistration/validate/{id}', 'IndexController@validateBusiness');
-Route::get('/employeeregistration/validate/{id}', 'IndexController@validateEmployee');
-Route::get('/businessregistration/show/{id}', 'IndexController@showBusiness');
-Route::get('/employeeregistration/show/{id}', 'IndexController@showEmployee');
-Route::view('/login', 'login');
-Route::post('/login', 'IndexController@login');
-//Route::get('pdfview', 'IndexController@pdf');
-Route::get('/logout', 'IndexController@logout');
-Route::get('/employee', 'IndexController@gotoEmployee');
-Route::get('/createinvoice', 'InvoiceController@create');
-Route::get('/allinvoices', 'InvoiceController@showAll');
+    Route::controller(IndexController::class)->group(function () {
+        Route::get('/businessregistration/validate/{id}', 'validateBusiness');
+        Route::get('/employeeregistration/validate/{id}', 'validateEmployee');
+        Route::get('/businessregistration/show/{id}', 'showBusiness');
+        Route::get('/employeeregistration/show/{id}', 'showEmployee');
+    });
+});

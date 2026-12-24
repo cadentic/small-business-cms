@@ -2,482 +2,412 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
-use Illuminate\Http\Response;
-use Illuminate\Http\File;
-use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Facades\Hash;
-use Intervention\Image\Facades\Image;
-use RobinCSamuel\LaravelMsg91\Facades\LaravelMsg91;
-use App\Mail\DemoEmail;
 use App\Mail\attachmail;
+use App\Mail\DemoEmail;
+use App\Services\Msg91;
+use App\Support\JsonStore;
+use Barryvdh\DomPDF\Facade\Pdf;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
-use PDF;
-use Illuminate\Http\RedirectResponse;
-
+use Intervention\Image\ImageManager;
 
 class IndexController extends Controller
 {
-    public function index() {
+    /** Agreement clauses read from public/json/agreement.json into the PDF view. */
+    private const AGREEMENT_KEYS = [
+        'terminate', 'insurance', 'coverage', 'advance', 'failure', 'fees', 'penalty', 'represent',
+        'idemnification', 'confidentiality', 'inspections', 'excuse', 'vendor', 'waiver', 'miscellaneous',
+        'severability', 'subcontract', 'definition', 'nondisclosure', 'use', 'permitted', 'return',
+        'negotiation', 'term', 'rights', 'future', 'amendments', 'severance', 'law', 'general',
+    ];
+
+    public function index()
+    {
         return redirect('/client_main/client_main_content');
     }
-    public function gotoAdmin(Request $req) {
-      if($req->session()->get('role')=='admin')
-      {
-        return view('admin');
-      }
-      return back();
-    }
-    public function gotoEmployee(Request $req)
+
+    public function gotoAdmin()
     {
-      if($req->session()->get('role')=='admin' || $req->session()->get('role')=='employee')
-      {
-        return view('employee');
-      }
-      return back();
+        return view('admin');
     }
-    public function gotoLoginOne() {
+
+    public function gotoEmployee()
+    {
+        return view('employee');
+    }
+
+    public function gotoLoginOne()
+    {
         return view('loginone');
     }
-    public function gotoLoginTwo() {
+
+    public function gotoLoginTwo()
+    {
         return view('logintwo');
     }
-    public function gotoLoginFour() {
+
+    public function gotoLoginFour()
+    {
         return view('loginfour');
     }
-    public function gotoLoginThree() {
+
+    public function gotoLoginThree()
+    {
         return view('loginthree');
     }
-    public function gotoMain(Request $request) {
-        return view('main')->with('fileName',$request->fileName);
-    }
-    public function gotoInner(Request $request) {
-        return view('inner')->with('fileName',$request->fileName);
-    }
-    public function gotoInner2(Request $request) {
-        return view('inner2')->with('fileName',$request->fileName);
-    }
-    public function gotoInner3(Request $request) {
-        return view('inner3')->with('fileName',$request->fileName);
-    }
-    public function gotoInner4(Request $request) {
-        return view('inner4')->with('fileName',$request->fileName);
+
+    public function gotoMain(string $fileName)
+    {
+        return view('main')->with('fileName', $fileName);
     }
 
-    public function gotoInnerblank(Request $request) {
-        return view('innerblank')->with('fileName',$request->fileName);
+    public function gotoInner(string $fileName)
+    {
+        return view('inner')->with('fileName', $fileName);
     }
 
-    public function gotoInnerblank2(Request $request) {
-        return view('innerblank2')->with('fileName',$request->fileName);
+    public function gotoInner2(string $fileName)
+    {
+        return view('inner2')->with('fileName', $fileName);
     }
 
-    public function import_menu() {
-        $url = 'menu.json'; // path to your JSON file
-        $data = file_get_contents($url); // put the contents of the file into a variable
-        $characters = json_decode($data); // decode the JSON feed
-
-        return $data;
-    }
-    public function export_menu(Request $req) {
-        $json_data = json_encode($req->body);
-        file_put_contents('menu.json', $json_data);
-
-        return $req;
+    public function gotoInner3(string $fileName)
+    {
+        return view('inner3')->with('fileName', $fileName);
     }
 
-    public function import_client_main() {
-        $url = 'client_main_content.json'; // path to your JSON file
-        $data = file_get_contents($url); // put the contents of the file into a variable
-        $characters = json_decode($data); // decode the JSON feed
-
-        return $data;
+    public function gotoInner4(string $fileName)
+    {
+        return view('inner4')->with('fileName', $fileName);
     }
 
-    //added by classic
-    public function addItems(){
+    public function gotoInnerblank(string $fileName)
+    {
+        return view('innerblank')->with('fileName', $fileName);
+    }
+
+    public function gotoInnerblank2(string $fileName)
+    {
+        return view('innerblank2')->with('fileName', $fileName);
+    }
+
+    public function import_menu()
+    {
+        return response(JsonStore::readRaw(public_path('menu.json')), 200, ['Content-Type' => 'application/json']);
+    }
+
+    public function export_menu(Request $request)
+    {
+        JsonStore::write(public_path('menu.json'), json_encode($request->input('body')));
+
+        return response()->json(['saved' => true]);
+    }
+
+    public function import_client_main()
+    {
+        return response(JsonStore::readRaw(public_path('client_main_content.json')), 200, ['Content-Type' => 'application/json']);
+    }
+
+    public function addItems()
+    {
         return view('admin_products');
     }
 
-    public function invoices(){
+    public function invoices()
+    {
         return view('invoices');
     }
-    public function postLoginOne(Request $request){
-      $file_path = 'json/employeeregistration/user.json';
-      $file = file_get_contents($file_path);
-      $json = json_decode($file);
-      if(empty($json))
-      {
-        $id = 1;
-      }
-      else
-      {
-        $obj = end($json);
-        $id = $obj->{'id'} + 1;
-        reset($json);
-      }
-      $name = $request->firstName.' '.$request->lastName;
-      $email = $request->email;
-      $password = Hash::make($request->password);
-      $country = $request->country;
-      $street = $request->street;
-      $city = $request->city;
-      $mobile = $request->mobile;
-      $pin = $request->pin;
-      $date = date('Y-m-d H:i:s');
-      $user = array('id'=>$id, 'name'=>$name, 'email'=>$email, 'password'=>$password, 'mobile'=>$mobile, 'country'=>$country, 'street'=>$street, 'city'=>$city, 'pin'=>$pin, 'role'=>'employee', 'date'=>$date, 'validated'=>false);
-      $json[] = $user;
-      file_put_contents($file_path,json_encode($json));
-      $image = Image::make($request->get('signature'));
-      $file_path = 'json/employeeregistration/signatures/'.$id.'.png';
-      $image->save($file_path);
-      return response()->json($user);
-    }
-    public function postLoginThree(Request $request){
-      $file_path = 'json/businessregistration/user.json';
-      $file = file_get_contents($file_path);
-      $json = json_decode($file);
-      if(empty($json))
-      {
-        $id = 1;
-      }
-      else
-      {
-        $obj = end($json);
-        $id = $obj->{'id'} + 1;
-        reset($json);
-      }
-      $name = $request->firstName.' '.$request->lastName;
-      $email = $request->email;
-      $password = Hash::make($request->password);
-      $country = $request->country;
-      $street = $request->street;
-      $city = $request->city;
-      $mobile = $request->mobile;
-      $date = date('Y-m-d H:i:s');
-      $pin = $request->pin;
-      $business = $request->businessName;
-      $cin = $request->cinNumber;
-      $tax = $request->taxNumber;
-      $user = array('id'=>$id, 'name'=>$name, 'email'=>$email, 'password'=>$password, 'mobile'=>$mobile, 'country'=>$country, 'street'=>$street, 'city'=>$city, 'pin'=>$pin,'businessName'=>$business, 'cinNumber'=>$cin, 'taxNumber'=>$tax, 'role'=>'business', 'date'=>$date, 'validated'=>false);
-      $json[] = $user;
-      file_put_contents($file_path,json_encode($json));
-      $image = Image::make($request->get('signature'));
-      $file_path = 'json/businessregistration/signatures/'.$id.'.png';
-      $image->save($file_path);
-      return response()->json($user);
-    }
-    public function postLoginTwo(Request $request){
-      $file_path = 'json/businessregistration/project.json';
-      $file = file_get_contents($file_path);
-      $json = json_decode($file);
-      if(empty($json))
-      {
-        $id = 1;
-      }
-      else
-      {
-        $obj = end($json);
-        $id = $obj->{'id'} + 1;
-        reset($json);
-      }
-      $name = $request->name;
-      $description = $request->description;
-      $skills = $request->skills;
-      $minimumBudget = $request->minimumBudget;
-      $maximumBudget = $request->maximumBudget;
-      $pricePerHour = $request->pricePerHour;
-      $currency = $request->currency;
-      $user = array('id'=>$id, 'name'=>$name, 'description'=>$description, 'currency'=>$currency, 'minimumBudget'=>$minimumBudget, 'maximumBudget'=>$maximumBudget, 'pricePerHour'=>$pricePerHour, 'date'=>date('Y-m-d H:i:s'));
-      $json[] = $user;
-      file_put_contents($file_path,json_encode($json));
-      $mail = 'kanrar.pratim@gmail.com';
-      Mail::to($mail)->send(new DemoEmail('View: localhost:8000/businessregistration/show/'.$id.'<br>'.'Approve: localhost:8000/businessregistration/validate/'.$id));
-      $file_path = 'json/agreement.json';
-      $file = file_get_contents($file_path);
-      $agreement = json_decode($file);
-      $terminate = $agreement->{'terminate'};
-      $insurance = $agreement->{'insurance'};
-      $coverage = $agreement->{'coverage'};
-      $advance = $agreement->{'advance'};
-      $failure = $agreement->{'failure'};
-      $fees = $agreement->{'fees'};
-      $penalty = $agreement->{'penalty'};
-      $represent = $agreement->{'represent'};
-      $idemnification = $agreement->{'idemnification'};
-      $confidentiality = $agreement->{'confidentiality'};
-      $inspections = $agreement->{'inspections'};
-      $excuse = $agreement->{'excuse'};
-      $vendor = $agreement->{'vendor'};
-      $waiver = $agreement->{'waiver'};
-      $miscellaneous = $agreement->{'miscellaneous'};
-      $severability = $agreement->{'severability'};
-      $subcontract = $agreement->{'subcontract'};
-      $definition = $agreement->{'definition'};
-      $nondisclosure = $agreement->{'nondisclosure'};
-      $use = $agreement->{'use'};
-      $permitted = $agreement->{'permitted'};
-      $return = $agreement->{'return'};
-      $negotiation = $agreement->{'negotiation'};
-      $term = $agreement->{'term'};
-      $rights = $agreement->{'rights'};
-      $future = $agreement->{'future'};
-      $amendments = $agreement->{'amendments'};
-      $severance = $agreement->{'severance'};
-      $law = $agreement->{'law'};
-      $general = $agreement->{'general'};
-      $file_path = 'json/businessregistration/user.json';
-      $file = file_get_contents($file_path);
-      $user = json_decode($file);
-      foreach ($user as $obj)
-      {
-        if($obj->{'id'}==$id)
-        {
-          $x = $obj;
-        }
-      }
-      $address = $x->{'street'}.', '.$x->{'city'}.', '.$x->{'country'}.' - '.$x->{'pin'};
-      $sign = 'json/businessregistration/signatures/'.$id.'.png';
-      $data = ['description'=>$description, 'terminate'=>$terminate, 'insurance'=>$insurance, 'coverage'=>$coverage, 'advance'=>$advance, 'failure'=>$failure, 'fees'=>$fees, 'penalty'=>$penalty, 'represent'=>$represent, 'idemnification'=>$idemnification, 'confidentiality'=>$confidentiality,
-      'inspections'=>$inspections, 'excuse'=>$excuse, 'vendor'=>$vendor, 'waiver'=>$waiver, 'miscellaneous'=>$miscellaneous, 'severability'=>$severability, 'subcontract'=>$subcontract,
-      'definition'=>$definition, 'nondisclosure'=>$nondisclosure, 'use'=>$use, 'permitted'=>$permitted, 'return'=>$return, 'negotiation'=>$negotiation, 'term'=>$term, 'rights'=>$rights, 'future'=>$future,
-      'amendments'=>$amendments, 'severance'=>$severance, 'law'=>$law, 'general'=>$general, 'name'=>$x->{'name'}, 'address'=>$address, 'sign'=>$sign];
-      $pdf = PDF::loadView('pdfview', $data);
-      $pdf->save('json/businessregistration/'.$id.'.pdf');
-      Mail::to($x->{'mail'})->send(new attachmail($id));
-      return response()->json($user);
-    }
-    public function postLoginFour(Request $request){
-      $file_path = 'json/employeeregistration/project.json';
-      $file = file_get_contents($file_path);
-      $json = json_decode($file);
-      if(empty($json))
-      {
-        $id = 1;
-      }
-      else
-      {
-        $obj = end($json);
-        $id = $obj->{'id'} + 1;
-        reset($json);
-      }
-      $name = $request->name;
-      $description = $request->description;
-      $skills = $request->skills;
-      $minimumBudget = $request->minimumBudget;
-      $maximumBudget = $request->maximumBudget;
-      $pricePerHour = $request->pricePerHour;
-      $currency = $request->currency;
-      $user = array('id'=>$id, 'name'=>$name, 'description'=>$description, 'currency'=>$currency, 'minimumBudget'=>$minimumBudget, 'maximumBudget'=>$maximumBudget, 'pricePerHour'=>$pricePerHour, 'date'=>date('Y-m-d H:i:s'));
-      $json[] = $user;
-      file_put_contents($file_path, json_encode($json));
-      $mail = 'support@ndedge.com';
-      Mail::to($mail)->send(new DemoEmail('View: localhost:8000/employeeregistration/show/'.$id.'<br>'.'Approve: localhost:8000/employeeregistration/validate/'.$id));
-      return response()->json($user);
-    }
-    public function sendOtp(Request $request)
+
+    /** Employee registration. */
+    public function postLoginOne(Request $request)
     {
-      $num = rand(1000,9999);
-      $result = LaravelMsg91::sendOtp($request->mobile, $num, "Your otp for phone verification is ".$num);
-      return 'sent otp';
+        return $this->register($request, 'employeeregistration', 'employee');
     }
-    public function validateOtp(Request $request)
+
+    /** Business registration. */
+    public function postLoginThree(Request $request)
     {
-      $result = LaravelMsg91::verifyOtp($request->mobile, $request->otp);
-      if($result)
-      {
-        return response()->json(array('validated'=>true));
-      }
-      return 'false';
+        return $this->register($request, 'businessregistration', 'business', [
+            'businessName' => $request->input('businessName'),
+            'cinNumber' => $request->input('cinNumber'),
+            'taxNumber' => $request->input('taxNumber'),
+        ]);
     }
-    public function validateBusiness($id)
+
+    private function register(Request $request, string $folder, string $role, array $extra = [])
     {
-      $file_path = 'json/businessregistration/user.json';
-      $file = file_get_contents($file_path);
-      $json = json_decode($file);
-      foreach ($json as $obj) {
-        if($obj->{'id'}==$id)
-        {
-          $obj->{'validated'} = true;
-        }
-      }
-      file_put_contents($file_path, json_encode($json));
-      return 'Business User Validated';
-    }
-    public function validateEmployee($id)
-    {
-      $file_path = 'json/employeeregistration/user.json';
-      $file = file_get_contents($file_path);
-      $json = json_decode($file);
-      foreach ($json as $obj) {
-        if($obj->{'id'}==$id)
-        {
-          $obj->{'validated'} = true;
-        }
-      }
-      file_put_contents($file_path, json_encode($json));
-      return 'Employee Validated';
-    }
-    public function showBusiness($id)
-    {
-      $file_path = 'json/businessregistration/user.json';
-      $file = file_get_contents($file_path);
-      $user = json_decode($file);
-      $file_path = 'json/businessregistration/project.json';
-      $file = file_get_contents($file_path);
-      $project = json_decode($file);
-      foreach ($user as $obj)
-      {
-        if($obj->{'id'}==$id)
-        {
-          $x = $obj;
-        }
-      }
-      foreach ($project as $obj)
-      {
-      if($obj->{'id'}==$id)
-        {
-          $x = (object)array_merge((array)$x, (array)$obj);
-        }
-      }
-      return response()->json($x);
-    }
-    public function showEmployee($id)
-    {
-      $file_path = 'json/employeeregistration/user.json';
-      $file = file_get_contents($file_path);
-      $user = json_decode($file);
-      $file_path = 'json/employeeregistration/project.json';
-      $file = file_get_contents($file_path);
-      $project = json_decode($file);
-      foreach ($user as $obj)
-      {
-        if($obj->{'id'}==$id)
-        {
-          $x = $obj;
-        }
-      }
-      foreach ($project as $obj)
-      {
-      if($obj->{'id'}==$id)
-        {
-          $x = (object)array_merge((array)$x, (array)$obj);
-        }
-      }
-      return response()->json($x);
-    }
-    public function pdf(Request $request)
-    {
-      $file_path = 'json/agreement.json';
-      $file = file_get_contents($file_path);
-      $agreement = json_decode($file);
-      $terminate = $agreement->{'terminate'};
-      $insurance = $agreement->{'insurance'};
-      $coverage = $agreement->{'coverage'};
-      $advance = $agreement->{'advance'};
-      $failure = $agreement->{'failure'};
-      $fees = $agreement->{'fees'};
-      $penalty = $agreement->{'penalty'};
-      $represent = $agreement->{'represent'};
-      $idemnification = $agreement->{'idemnification'};
-      $confidentiality = $agreement->{'confidentiality'};
-      $inspections = $agreement->{'inspections'};
-      $excuse = $agreement->{'excuse'};
-      $vendor = $agreement->{'vendor'};
-      $waiver = $agreement->{'waiver'};
-      $miscellaneous = $agreement->{'miscellaneous'};
-      $severability = $agreement->{'severability'};
-      $subcontract = $agreement->{'subcontract'};
-      $definition = $agreement->{'definition'};
-      $nondisclosure = $agreement->{'nondisclosure'};
-      $use = $agreement->{'use'};
-      $permitted = $agreement->{'permitted'};
-      $return = $agreement->{'return'};
-      $negotiation = $agreement->{'negotiation'};
-      $term = $agreement->{'term'};
-      $rights = $agreement->{'rights'};
-      $future = $agreement->{'future'};
-      $amendments = $agreement->{'amendments'};
-      $severance = $agreement->{'severance'};
-      $law = $agreement->{'law'};
-      $general = $agreement->{'general'};
-      $sign = 'json/businessregistration/signatures/1.png';
-      $data = ['description'=>'description', 'terminate'=>$terminate, 'insurance'=>$insurance, 'coverage'=>$coverage, 'advance'=>$advance, 'failure'=>$failure, 'fees'=>$fees, 'penalty'=>$penalty, 'represent'=>$represent, 'idemnification'=>$idemnification, 'confidentiality'=>$confidentiality,
-      'inspections'=>$inspections, 'excuse'=>$excuse, 'vendor'=>$vendor, 'waiver'=>$waiver, 'miscellaneous'=>$miscellaneous, 'severability'=>$severability, 'subcontract'=>$subcontract,
-      'definition'=>$definition, 'nondisclosure'=>$nondisclosure, 'use'=>$use, 'permitted'=>$permitted, 'return'=>$return, 'negotiation'=>$negotiation, 'term'=>$term, 'rights'=>$rights, 'future'=>$future,
-      'amendments'=>$amendments, 'severance'=>$severance, 'law'=>$law, 'general'=>$general, 'sign'=>$sign];
-      $pdf = PDF::loadView('pdfview', $data);
-      $pdf->save('hi.pdf');
-      return $pdf->download('hi.pdf');;
-    }
-    public function login(Request $req)
-    {
-      $email = $req->email;
-      $password = $req->password;
-      $file_path = 'json/admin.json';
-      $file = file_get_contents($file_path);
-      $adminuser = json_decode($file);
-      foreach($adminuser as $admin)
-      {
-        if($email == $admin->{'email'})
-        {
-          if($password == $admin->{'password'})
-          {
-            $req->session()->regenerate();
-            $req->session()->put(['role'=>$admin->{'role'}, 'name'=>$admin->{'name'}, 'email'=>$admin->{'email'}]);
-            return 'admin';
-          }
-        }
-      }
-      $file_path = 'json/employeeregistration/user.json';
-      $file = file_get_contents($file_path);
-      $employeeuser = json_decode($file);
-      foreach($employeeuser as $employee)
-      {
-        if($email == $employee->{'email'})
-        {
-          if(Hash::check($password, $employee->{'password'}))
-          {
-            if($employee->{'validated'} == true)
-            {
-              $req->session()->regenerate();
-              $req->session()->put(['role'=>$employee->{'role'}, 'name'=>$employee->{'name'}, 'email'=>$employee->{'email'}, 'mobile'=>$employee->{'mobile'}]);
-              return 'employee';
+        $request->validate([
+            'email' => ['required', 'email', 'max:255'],
+            'password' => ['required', 'string', 'min:8', 'max:255'],
+            'firstName' => ['required', 'string', 'max:100'],
+            'lastName' => ['nullable', 'string', 'max:100'],
+            'mobile' => ['required', 'string', 'max:20'],
+            'signature' => ['required', 'string', 'regex:#^data:image/(png|jpeg);base64,#'],
+        ]);
+
+        $this->ensureVerified($request);
+
+        $path = JsonStore::privatePath("{$folder}/user.json");
+        $json = JsonStore::read($path);
+
+        foreach ($json as $existing) {
+            if (strcasecmp($existing->email ?? '', $request->input('email')) === 0) {
+                return response()->json(['message' => 'This email is already registered.'], 422);
             }
-            else
-            {
-              return back()->with('error', 'Your account has not been approved by admin');
-            }
-          }
         }
-      }
-      $file_path = 'json/businessregistration/user.json';
-      $file = file_get_contents($file_path);
-      $businessuser = json_decode($file);
-      foreach($businessuser as $business)
-      {
-        if($email == $business->{'email'})
-        {
-          if(Hash::check($password, $business->{'password'}))
-          {
-            if($business->{'validated'} == true)
-            {
-              $req->session()->regenerate();
-              $req->session()->put(['role'=>$business->{'role'}, 'name'=>$business->{'name'}, 'email'=>$business->{'email'}, 'mobile'=>$business->{'mobile'}]);
-              return 'client';
-            }
-            else
-            {
-              return back()->with('error', 'Your account has not been approved by admin');
-            }
-          }
-        }
-      }
-      return back()->with('error', 'Wrong Credentials');
+
+        $id = JsonStore::nextId($json);
+
+        $user = [
+            'id' => $id,
+            'name' => trim($request->input('firstName').' '.$request->input('lastName')),
+            'email' => $request->input('email'),
+            'password' => Hash::make($request->input('password')),
+            'mobile' => $request->input('mobile'),
+            'country' => $request->input('country'),
+            'street' => $request->input('street'),
+            'city' => $request->input('city'),
+            'pin' => $request->input('pin'),
+        ] + $extra + [
+            'role' => $role,
+            'date' => now()->format('Y-m-d H:i:s'),
+            'validated' => false,
+        ];
+
+        $json[] = $user;
+        JsonStore::write($path, $json);
+
+        $signature = JsonStore::privatePath("{$folder}/signatures/{$id}.png");
+        File::ensureDirectoryExists(dirname($signature));
+        ImageManager::gd()->read($request->input('signature'))->toPng()->save($signature);
+
+        unset($user['password']);
+
+        return response()->json($user);
     }
-    public function logout(Request $req)
+
+    /**
+     * New accounts need the email (and, when MSG91 is set up, the mobile)
+     * that was verified by OTP earlier in this same session.
+     */
+    private function ensureVerified(Request $request): void
     {
-      $req->session()->forget('role');
-      return redirect('/client_main/client_main_content');
+        $session = $request->session();
+
+        if (strcasecmp((string) $session->get('verified_email'), (string) $request->input('email')) !== 0) {
+            abort(422, 'Please verify your email first.');
+        }
+
+        if (app(Msg91::class)->configured()
+            && (string) $session->get('verified_mobile') !== (string) $request->input('mobile')) {
+            abort(422, 'Please verify your mobile number first.');
+        }
+    }
+
+    /** Business project details, followed by the agreement PDF. */
+    public function postLoginTwo(Request $request)
+    {
+        $path = JsonStore::privatePath('businessregistration/project.json');
+        $json = JsonStore::read($path);
+        $id = JsonStore::nextId($json);
+
+        $project = $this->projectFromRequest($request, $id);
+        $json[] = $project;
+        JsonStore::write($path, $json);
+
+        Mail::to(config('cms.business_approver'))->send(new DemoEmail(
+            'View: '.url('/businessregistration/show/'.$id).'<br>'.'Approve: '.url('/businessregistration/validate/'.$id)
+        ));
+
+        $users = JsonStore::read(JsonStore::privatePath('businessregistration/user.json'));
+        $owner = collect($users)->firstWhere('id', $id);
+
+        if ($owner) {
+            $agreement = JsonStore::read(JsonStore::publicPath('agreement.json'), new \stdClass);
+            $data = ['description' => $project['description']];
+
+            foreach (self::AGREEMENT_KEYS as $key) {
+                $data[$key] = $agreement->{$key} ?? '';
+            }
+
+            $data['name'] = $owner->name;
+            $data['address'] = $owner->street.', '.$owner->city.', '.$owner->country.' - '.$owner->pin;
+            $data['sign'] = JsonStore::privatePath("businessregistration/signatures/{$id}.png");
+
+            Pdf::loadView('pdfview', $data)->save(JsonStore::privatePath("businessregistration/{$id}.pdf"));
+            Mail::to($owner->email)->send(new attachmail($id));
+        }
+
+        return response()->json($project);
+    }
+
+    /** Employee project details. */
+    public function postLoginFour(Request $request)
+    {
+        $path = JsonStore::privatePath('employeeregistration/project.json');
+        $json = JsonStore::read($path);
+        $id = JsonStore::nextId($json);
+
+        $project = $this->projectFromRequest($request, $id);
+        $json[] = $project;
+        JsonStore::write($path, $json);
+
+        Mail::to(config('cms.employee_approver'))->send(new DemoEmail(
+            'View: '.url('/employeeregistration/show/'.$id).'<br>'.'Approve: '.url('/employeeregistration/validate/'.$id)
+        ));
+
+        return response()->json($project);
+    }
+
+    private function projectFromRequest(Request $request, int $id): array
+    {
+        return [
+            'id' => $id,
+            'name' => $request->input('name'),
+            'description' => $request->input('description'),
+            'currency' => $request->input('currency'),
+            'minimumBudget' => $request->input('minimumBudget'),
+            'maximumBudget' => $request->input('maximumBudget'),
+            'pricePerHour' => $request->input('pricePerHour'),
+            'date' => now()->format('Y-m-d H:i:s'),
+        ];
+    }
+
+    public function sendOtp(Request $request, Msg91 $msg91)
+    {
+        $request->validate(['mobile' => ['required', 'regex:/^[0-9]{6,15}$/']]);
+
+        $otp = (string) random_int(1000, 9999);
+        $msg91->sendOtp($request->input('mobile'), $otp, 'Your otp for phone verification is '.$otp);
+
+        return 'sent otp';
+    }
+
+    public function validateOtp(Request $request, Msg91 $msg91)
+    {
+        $request->validate([
+            'mobile' => ['required', 'regex:/^[0-9]{6,15}$/'],
+            'otp' => ['required', 'digits_between:4,8'],
+        ]);
+
+        if ($msg91->verifyOtp($request->input('mobile'), (string) $request->input('otp'))) {
+            $request->session()->put('verified_mobile', $request->input('mobile'));
+
+            return response()->json(['validated' => true]);
+        }
+
+        return 'false';
+    }
+
+    public function validateBusiness(int $id)
+    {
+        $this->markValidated('businessregistration', $id);
+
+        return 'Business User Validated';
+    }
+
+    public function validateEmployee(int $id)
+    {
+        $this->markValidated('employeeregistration', $id);
+
+        return 'Employee Validated';
+    }
+
+    private function markValidated(string $folder, int $id): void
+    {
+        $path = JsonStore::privatePath("{$folder}/user.json");
+        $json = JsonStore::read($path);
+
+        foreach ($json as $obj) {
+            if ((int) $obj->id === $id) {
+                $obj->validated = true;
+            }
+        }
+
+        JsonStore::write($path, $json);
+    }
+
+    public function showBusiness(int $id)
+    {
+        return $this->showRegistration('businessregistration', $id);
+    }
+
+    public function showEmployee(int $id)
+    {
+        return $this->showRegistration('employeeregistration', $id);
+    }
+
+    private function showRegistration(string $folder, int $id)
+    {
+        $user = collect(JsonStore::read(JsonStore::privatePath("{$folder}/user.json")))->firstWhere('id', $id);
+        $project = collect(JsonStore::read(JsonStore::privatePath("{$folder}/project.json")))->firstWhere('id', $id);
+
+        abort_if(! $user && ! $project, 404);
+
+        $merged = array_merge((array) $user, (array) $project);
+        unset($merged['password']);
+
+        return response()->json((object) $merged);
+    }
+
+    public function login(Request $request)
+    {
+        $request->validate([
+            'email' => ['required', 'string', 'max:255'],
+            'password' => ['required', 'string', 'max:255'],
+        ]);
+
+        $email = (string) $request->input('email');
+        $password = (string) $request->input('password');
+
+        foreach (JsonStore::read(JsonStore::privatePath('admin.json')) as $admin) {
+            if (hash_equals((string) $admin->email, $email) && Hash::check($password, (string) $admin->password)) {
+                $this->startSession($request, ['role' => $admin->role, 'name' => $admin->name, 'email' => $admin->email]);
+
+                return 'admin';
+            }
+        }
+
+        $accounts = [
+            'employeeregistration' => 'employee',
+            'businessregistration' => 'client',
+        ];
+
+        foreach ($accounts as $folder => $answer) {
+            foreach (JsonStore::read(JsonStore::privatePath("{$folder}/user.json")) as $user) {
+                if (strcasecmp((string) $user->email, $email) === 0 && Hash::check($password, (string) $user->password)) {
+                    if ($user->validated !== true) {
+                        return back()->with('error', 'Your account has not been approved by admin');
+                    }
+
+                    $this->startSession($request, [
+                        'role' => $user->role,
+                        'name' => $user->name,
+                        'email' => $user->email,
+                        'mobile' => $user->mobile,
+                    ]);
+
+                    return $answer;
+                }
+            }
+        }
+
+        return back()->with('error', 'Wrong Credentials');
+    }
+
+    private function startSession(Request $request, array $values): void
+    {
+        $request->session()->regenerate();
+        $request->session()->put($values);
+    }
+
+    public function logout(Request $request)
+    {
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
+        return redirect('/client_main/client_main_content');
     }
 }

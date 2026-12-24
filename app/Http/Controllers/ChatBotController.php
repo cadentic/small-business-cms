@@ -2,52 +2,73 @@
 
 namespace App\Http\Controllers;
 
-use GuzzleHttp\Exception\RequestException;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Http;
 use Twilio\Rest\Client;
+use Twilio\Security\RequestValidator;
 
 class ChatBotController extends Controller
 {
+    /**
+     * Twilio WhatsApp webhook: replies with the GitHub profile named in the message.
+     */
     public function listenToReplies(Request $request)
     {
-        $from = $request->input('From');
-        $body = $request->input('Body');
+        $this->ensureFromTwilio($request);
 
-        $client = new \GuzzleHttp\Client();
-        try {
-            $response = $client->request('GET', "https://api.github.com/users/$body");
-            $githubResponse = json_decode($response->getBody());
-            if ($response->getStatusCode() == 200) {
-                $message = "*Name:* $githubResponse->name\n";
-                $message .= "*Bio:* $githubResponse->bio\n";
-                $message .= "*Lives in:* $githubResponse->location\n";
-                $message .= "*Number of Repos:* $githubResponse->public_repos\n";
-                $message .= "*Followers:* $githubResponse->followers devs\n";
-                $message .= "*Following:* $githubResponse->following devs\n";
-                $message .= "*URL:* $githubResponse->html_url\n";
-                $this->sendWhatsAppMessage($message, $from);
-            } else {
-                $this->sendWhatsAppMessage($githubResponse->message, $from);
-            }
-        } catch (RequestException $th) {
-            $response = json_decode($th->getResponse()->getBody());
-            $this->sendWhatsAppMessage($response->message, $from);
+        $from = (string) $request->input('From');
+        $username = trim((string) $request->input('Body'));
+
+        if (! preg_match('/^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/', $username)) {
+            $this->sendWhatsAppMessage('Please send a valid GitHub username.', $from);
+
+            return response()->noContent();
         }
-        return;
+
+        $response = Http::timeout(10)->get('https://api.github.com/users/'.rawurlencode($username));
+        $github = $response->object();
+
+        if ($response->successful()) {
+            $message = "*Name:* {$github->name}\n";
+            $message .= "*Bio:* {$github->bio}\n";
+            $message .= "*Lives in:* {$github->location}\n";
+            $message .= "*Number of Repos:* {$github->public_repos}\n";
+            $message .= "*Followers:* {$github->followers} devs\n";
+            $message .= "*Following:* {$github->following} devs\n";
+            $message .= "*URL:* {$github->html_url}\n";
+            $this->sendWhatsAppMessage($message, $from);
+        } else {
+            $this->sendWhatsAppMessage($github->message ?? 'User not found', $from);
+        }
+
+        return response()->noContent();
     }
 
     /**
-     * Sends a WhatsApp message  to user using
-     * @param string $message Body of sms
-     * @param string $recipient Number of recipient
+     * Sends a WhatsApp message to a user through Twilio.
      */
     public function sendWhatsAppMessage(string $message, string $recipient)
     {
-        $twilio_whatsapp_number = getenv('TWILIO_WHATSAPP_NUMBER');
-        $account_sid = getenv("TWILIO_SID");
-        $auth_token = getenv("TWILIO_AUTH_TOKEN");
+        $client = new Client(config('services.twilio.sid'), config('services.twilio.token'));
 
-        $client = new Client($account_sid, $auth_token);
-        return $client->messages->create($recipient, array('from' => "whatsapp:$twilio_whatsapp_number", 'body' => $message));
+        return $client->messages->create($recipient, [
+            'from' => 'whatsapp:'.config('services.twilio.whatsapp_from'),
+            'body' => $message,
+        ]);
+    }
+
+    /**
+     * Rejects webhook calls that are not signed by Twilio with this account's auth token.
+     */
+    private function ensureFromTwilio(Request $request): void
+    {
+        $token = (string) config('services.twilio.token');
+        $signature = (string) $request->header('X-Twilio-Signature');
+
+        abort_if($token === '' || $signature === '', 403);
+
+        $valid = (new RequestValidator($token))->validate($signature, $request->fullUrl(), $request->post());
+
+        abort_unless($valid, 403);
     }
 }

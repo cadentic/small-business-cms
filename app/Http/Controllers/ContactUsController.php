@@ -2,132 +2,102 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
-use Illuminate\Http\Response;
-use Illuminate\Support\Facades\Storage;
-use Illuminate\Http\RedirectResponse;
 use App\Mail\notification;
+use App\Support\JsonStore;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Mail;
-
 
 class ContactUsController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     *
-     * @return \Illuminate\Http\Response
-     */
     public function index()
     {
         return view('contact-us.index');
     }
 
-    /**
-     * Show the form for creating a new resource.
-     *
-     * @return \Illuminate\Http\Response
-     */
     public function create()
     {
         return view('contact-us.create');
     }
 
-    /**
-     * Store a newly created resource in storage.
-     *
-     * @param  \Illuminate\Http\Request  $request
-     * @return \Illuminate\Http\Response
-     */
-    public function store(Request $request)
-    {
-        //
-    }
-
-    /**
-     * Display the specified resource.
-     *
-     * @param  int  $ticket_id
-     * @return \Illuminate\Http\Response
-     */
-    public function show($ticket_id)
+    public function show(int $ticket_id)
     {
         return view('contact-us.show', compact('ticket_id'));
     }
 
-    /**
-     * Show the form for editing the specified resource.
-     *
-     * @param  int  $id
-     * @return \Illuminate\Http\Response
-     */
-    public function edit($id)
+    public function createPost(Request $request)
     {
-        //
+        $request->validate([
+            'subject' => ['required', 'string', 'max:255'],
+            'mail' => ['nullable', 'email', 'max:255'],
+        ]);
+
+        $historyPath = JsonStore::publicPath('contact-us-history.json');
+        $json = JsonStore::read($historyPath, (object) ['tickets' => []]);
+        $tickets = $json->tickets ?? [];
+
+        $id = JsonStore::nextId($tickets, 'ticket_number', 112035689);
+
+        $tickets[] = [
+            'ticket_number' => $id,
+            'subject' => $request->input('subject'),
+            'status' => 'Customer updated',
+            'created_date' => now()->format('d/m/Y'),
+            'closed_date' => '',
+        ];
+        $json->tickets = $tickets;
+        JsonStore::write($historyPath, $json);
+
+        JsonStore::write(JsonStore::publicPath("tickets/{$id}.json"), [[
+            'name' => trim($request->input('firstname').' '.$request->input('lastname')),
+            'email' => $request->input('mail'),
+            'company' => $request->input('company'),
+            'subject' => $request->input('subject'),
+            'additional' => $request->input('additional'),
+            'details' => $request->input('details'),
+            'category' => $request->input('category'),
+            'country' => $request->input('country'),
+            'files' => $request->input('files', []),
+            'replier' => 'client',
+        ]]);
+
+        Mail::to(config('cms.support_email'))->send(new notification('New support ticket raised with ticket id '.$id));
+
+        return 'ticket created successfully';
     }
 
     /**
-     * Update the specified resource in storage.
-     *
-     * @param  \Illuminate\Http\Request  $request
-     * @param  int  $id
-     * @return \Illuminate\Http\Response
+     * Admin reply to a ticket. Only a ticket file under public/json/tickets can be written.
      */
+    public function save_to_json(Request $request)
+    {
+        $request->validate([
+            'to' => ['required', 'string', 'regex:#^/?json/tickets/[0-9]{1,12}\.json$#'],
+            'ticket' => ['required', 'array'],
+        ]);
 
-    /**
-     * Remove the specified resource from storage.
-     *
-     * @param  int  $id
-     * @return \Illuminate\Http\Response
-     */
-    public function destroy($id)
-    {
-        //
+        JsonStore::write(public_path(ltrim($request->input('to'), '/')), $request->input('ticket'));
+
+        return 'hi';
     }
-    public function createPost(Request $req)
+
+    public function update(int $ticket_id, Request $request)
     {
-      $file_path = 'json/contact-us-history.json';
-      $file = file_get_contents($file_path);
-      $json = json_decode($file);
-      $data = $json->{'tickets'};
-      if(empty($data))
-      {
-        $id = 112035689;
-      }
-      else
-      {
-        $obj = end($data);
-        $id = $obj->{'ticket_number'} + 1;
-        reset($data);
-      }
-      $date = date('d/m/Y');
-      $ticket = ['ticket_number'=>$id, 'subject'=>$req->subject, 'status'=>'Customer updated', 'created_date'=>$date, 'closed_date'=>''];
-      $data[] = $ticket;
-      $json->{'tickets'} = $data;
-      file_put_contents($file_path, json_encode($json));
-      $file_path = 'json/tickets/'.$id.'.json';
-      $ticket_data = [['name'=>$req->firstname.' '.$req->lastname, 'email'=>$req->mail, 'company'=>$req->company, 'subject'=>$req->subject, 'additional'=>$req->additional, 'details'=>$req->details, 'category'=>$req->category, 'country'=>$req->country, 'files'=>$req->files, 'replier'=>'client']];
-      file_put_contents($file_path, json_encode($ticket_data));
-      $mail = 'support@ndedges.com';
-      Mail::to($mail)->send(new notification('New support ticket raised with ticket id '.$id));
-      return 'ticket created successfully';
-    }
-    public function save_to_json(Request $req)
-    {
-      $to = $req->to;
-      $ticket = $req->ticket;
-      file_put_contents(public_path($to), json_encode($ticket));
-      return 'hi';
-    }
-    public function update($ticket_id, Request $req)
-    {
-      $file_path = 'json/tickets/'.$ticket_id.'.json';
-      $file = file_get_contents($file_path);
-      $json = json_decode($file);
-      $ticket_data = [['assistance'=>$req->assistance, 'informations'=>$req->informations, 'documents'=>$req->documents, 'contacts'=>$req->contacts, 'files'=>$req->files, 'replier'=>'client']];
-      $json[] = $ticket_data;
-      file_put_contents($file_path, json_encode($json));
-      $mail = 'support@ndedges.com';
-      Mail::to($mail)->send(new notification('Support ticket with ticket id '.$id.' updated'));
-      return 'ticket updated successfully';
+        $path = JsonStore::publicPath("tickets/{$ticket_id}.json");
+        abort_unless(is_file($path), 404);
+
+        $json = JsonStore::read($path);
+        $json[] = [[
+            'assistance' => $request->input('assistance'),
+            'informations' => $request->input('informations'),
+            'documents' => $request->input('documents'),
+            'contacts' => $request->input('contacts'),
+            'files' => $request->input('files', []),
+            'replier' => 'client',
+        ]];
+        JsonStore::write($path, $json);
+
+        Mail::to(config('cms.support_email'))->send(new notification('Support ticket with ticket id '.$ticket_id.' updated'));
+
+        return 'ticket updated successfully';
     }
 }

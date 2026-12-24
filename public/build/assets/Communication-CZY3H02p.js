@@ -1,0 +1,1 @@
+import{n as t}from"./app-Dx_-xJCr.js";const e={name:"Communication.vue"};var o=function(){var a=this,n=a._self._c;return n("v-container",{staticClass:"px-0 py-2",attrs:{id:"dashboard-page","grid-list-xl":""}},[n("v-layout",[n("v-flex",[n("h3",[a._v("Communication page")])])],1)],1)},r=[],s=t(e,o,r,!1,null,"2e1052c9");const _=s.exports;export{_ as default};

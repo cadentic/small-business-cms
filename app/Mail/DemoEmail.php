@@ -4,38 +4,25 @@ namespace App\Mail;
 
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
+use Illuminate\Mail\Mailables\Content;
+use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Queue\SerializesModels;
-use Illuminate\Contracts\Queue\ShouldQueue;
 
 class DemoEmail extends Mailable
 {
     use Queueable, SerializesModels;
 
-    /**
-     * The demo object instance.
-     *
-     * @var Demo
-     */
-    public $demo;
-
-    /**
-     * Create a new message instance.
-     *
-     * @return void
-     */
-    public function __construct($demo)
+    public function __construct(public $demo)
     {
-        $this->demo = $demo;
     }
 
-    /**
-     * Build the message.
-     *
-     * @return $this
-     */
-    public function build()
+    public function envelope(): Envelope
     {
-        return $this->view('mails.otp')
-                    ->subject('OTP');
+        return new Envelope(subject: 'OTP');
+    }
+
+    public function content(): Content
+    {
+        return new Content(view: 'mails.otp');
     }
 }

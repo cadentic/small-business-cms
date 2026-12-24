@@ -27,7 +27,7 @@
         <div id="app" app-data="true">
             <inner4component filename="{{$fileName}}"></inner4component>
         </div>
-        <script src="{{ mix('js/app.js') }}"></script>
+        @vite('resources/js/app.js')
         <script src="../assets/js/wow.min.js"></script>
         <script>
         //Initiate WOW JS

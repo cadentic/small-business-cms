@@ -1,36 +1,57 @@
 <?php
+
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
-use Illuminate\Http\Response;
-use App\Http\Controllers\Controller;
 use App\Mail\DemoEmail;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
 
 class MailController extends Controller
 {
-    public $otp = 0;
-    public function sendEmail(Request $req)
+    /** Minutes an emailed OTP stays valid. */
+    private const OTP_TTL = 10;
+
+    public function sendEmail(Request $request)
     {
-        $mail = $req->email;
-        $this->otp = rand(1000, 9999);
-        Mail::to($mail)->send(new DemoEmail('The OTP is '.$this->otp));
-        $file_path = 'json/emailotp.json';
-        $file = file_get_contents($file_path);
-        $json = json_decode($file);
-        $json = $this->otp;
-        file_put_contents('json/emailotp.json',json_encode($json));
+        $request->validate(['email' => ['required', 'email', 'max:255']]);
+
+        $otp = (string) random_int(1000, 9999);
+
+        // The OTP is kept (hashed) in this visitor's own session, never in a shared file.
+        $request->session()->put('email_otp', [
+            'email' => $request->input('email'),
+            'hash' => Hash::make($otp),
+            'expires' => now()->addMinutes(self::OTP_TTL)->timestamp,
+            'attempts' => 0,
+        ]);
+
+        Mail::to($request->input('email'))->send(new DemoEmail('The OTP is '.$otp));
+
         return 'sent mail';
     }
-    public function validateEmail(Request $req)
+
+    public function validateEmail(Request $request)
     {
-      $file_path = 'json/emailotp.json';
-      $file = file_get_contents($file_path);
-      $this->otp = json_decode($file);
-      if($this->otp==$req->emailotp)
-      {
-        return response()->json(array('validated'=>true));
-      }
-      return response()->json(array('validated'=>false));
+        $pending = $request->session()->get('email_otp');
+        $otp = (string) $request->input('emailotp');
+
+        if (! $pending || $pending['expires'] < now()->timestamp || $pending['attempts'] >= 5) {
+            $request->session()->forget('email_otp');
+
+            return response()->json(['validated' => false]);
+        }
+
+        if ($otp !== '' && Hash::check($otp, $pending['hash'])) {
+            $request->session()->forget('email_otp');
+            $request->session()->put('verified_email', $pending['email']);
+
+            return response()->json(['validated' => true]);
+        }
+
+        $pending['attempts']++;
+        $request->session()->put('email_otp', $pending);
+
+        return response()->json(['validated' => false]);
     }
 }

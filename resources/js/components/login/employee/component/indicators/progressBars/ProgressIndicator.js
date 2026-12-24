@@ -1,7 +1,7 @@
 import React, { Component } from 'react'
 import styled from 'styled-components'
 import { properties } from '../../../constant'
-import Progress from 'react-progressbar';
+import Progress from '../../../../shared/Progress';
 import 'react-circular-progressbar/dist/styles.css';
 import '../css/progressBar.css';
 

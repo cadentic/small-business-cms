@@ -1,6 +1,6 @@
 import React, { Component } from 'react';
 import styled from 'styled-components';
-import Progress from 'react-progressbar';
+import Progress from '../../../shared/Progress';
 
 const ProgressD = styled.div`
   width: 90%;

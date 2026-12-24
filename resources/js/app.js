@@ -1,7 +1,8 @@
-require('./bootstrap');
+import './bootstrap';
 
 // client
-window.Vue = require('vue');
+import Vue from 'vue';
+window.Vue = Vue;
 
 import vuetify from './plugins/vuetify';
 import topextsec from './components/client/shared/topextsec.vue';
@@ -41,8 +42,8 @@ import ibform1 from './components/admin/ibform1.vue';
 
 
 // login
-require('./components/Example');
-require('./components/login/App');
+import './components/Example';
+import './components/login/App';
 // require('./components/login/pages/FormOne/FormOne');
 // require('./components/login/pages/FormTwo/FormTwo');
 // require('./components/login/pages/FormThree/FormThree');
