@@ -10,6 +10,7 @@ use App\Http\Controllers\IndexController;
 use App\Http\Controllers\InvoiceController;
 use App\Http\Controllers\MailController;
 use App\Http\Controllers\TicketController;
+use App\Http\Controllers\WhatsAppController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -52,12 +53,18 @@ Route::post('/validateemail', [MailController::class, 'validateEmail'])->middlew
 
 Route::post('/enquiry', [EnquiryController::class, 'post'])->middleware('throttle:10,1');
 
+// WhatsApp choices, for numbers confirmed by a texted code or a signed-in account.
+Route::get('/api/whatsapp', [WhatsAppController::class, 'show']);
+Route::post('/api/whatsapp', [WhatsAppController::class, 'save'])->middleware('throttle:10,1');
+Route::get('/api/builder/whatsapp', [WhatsAppController::class, 'index'])->middleware('can:enquiries.view');
+
 // Support tickets: anyone may open one; reading and replying is checked per ticket.
 Route::controller(TicketController::class)->group(function () {
     Route::post('contact-us', 'store')->middleware('throttle:5,1');
     Route::post('contact/{ticket}', 'update')->middleware('throttle:10,1');
     Route::get('api/tickets', 'index');
     Route::get('api/tickets/{ticket}', 'show')->middleware('throttle:60,1');
+    Route::get('api/tickets/{ticket}/files/{file}', 'file')->middleware('throttle:60,1')->where('file', '[0-9a-z]{26}');
     Route::post('api/tickets/{ticket}/reply', 'reply')->middleware('can:tickets.reply');
     Route::put('api/tickets/{ticket}/status', 'status')->middleware('can:tickets.reply');
 });

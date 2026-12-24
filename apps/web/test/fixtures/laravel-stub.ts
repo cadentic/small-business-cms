@@ -116,6 +116,9 @@ function route(path: string, role: string | null): unknown | undefined {
             ? { role, kind: 'employee', account: { id: 2, name: 'Esha', email: 'esha@example.com', mobile: '99', validated: false }, project: { id: 2, name: 'GoldenGate migration' } }
             : undefined;
     }
+    if (path === '/api/whatsapp') return role === 'employee' ? { phone: '919811112222', opted_in: true } : { phone: null, opted_in: null };
+    if (path === '/api/builder/whatsapp') return role === 'admin' ? [{ phone: '917760271610', opted_in: true, updated_at: '2026-12-24T10:00:00Z', source: 'website', account: null, changes: 1 }] : undefined;
+    if (path === '/json/whatsapp.json') return { title: 'WhatsApp notifications', items: ['Order updates'] };
     if (path === '/api/agreement') return { version: 'abc123', title: 'Vendor agreement', clauses: [{ key: 'terminate', title: 'Right to terminate', text: 'Either side may end this agreement in writing.' }] };
     if (path === '/api/builder/registrations') {
         return role === 'admin'

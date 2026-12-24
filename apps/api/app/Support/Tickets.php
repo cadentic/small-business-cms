@@ -2,9 +2,11 @@
 
 namespace App\Support;
 
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Support tickets, one private JSON file each (tickets/{number}.json). Numbers are random,
@@ -13,6 +15,69 @@ use Illuminate\Support\Str;
 final class Tickets
 {
     public const STATUSES = ['open', 'answered', 'customer replied', 'closed'];
+
+    /** Files a ticket message may carry: pictures, PDFs, office documents, text and zip, never web pages or scripts. */
+    public const FILE_TYPES = [
+        'jpg' => 'image/jpeg', 'jpeg' => 'image/jpeg', 'png' => 'image/png', 'gif' => 'image/gif', 'webp' => 'image/webp',
+        'pdf' => 'application/pdf', 'txt' => 'text/plain', 'csv' => 'text/csv', 'log' => 'text/plain',
+        'doc' => 'application/msword', 'docx' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+        'xls' => 'application/vnd.ms-excel', 'xlsx' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        'zip' => 'application/zip',
+    ];
+
+    public const MAX_FILES = 5;
+
+    public const MAX_KB = 10240;
+
+    /** Validation rules for a message's "files[]" uploads. */
+    public static function fileRules(): array
+    {
+        return [
+            'files' => ['nullable', 'array', 'max:'.self::MAX_FILES],
+            'files.*' => ['file', 'max:'.self::MAX_KB, 'extensions:'.implode(',', array_keys(self::FILE_TYPES))],
+        ];
+    }
+
+    /**
+     * Stores uploaded files for a ticket in its private folder and returns what the
+     * message records about them. Names are random; the original name is kept for display.
+     *
+     * @param  UploadedFile[]  $files
+     */
+    public static function storeFiles(string $number, array $files): array
+    {
+        $dir = self::dir()."/files/{$number}";
+        File::ensureDirectoryExists($dir);
+
+        return array_map(function (UploadedFile $file) use ($dir) {
+            $extension = strtolower($file->getClientOriginalExtension());
+            if (! isset(self::FILE_TYPES[$extension])) {
+                throw ValidationException::withMessages(['files' => 'That kind of file can\'t be attached.']);
+            }
+
+            $id = JsonStore::id();
+            $file->move($dir, "{$id}.{$extension}");
+            $original = Str::limit(preg_replace('/[^\pL\pN ._()-]+/u', '_', $file->getClientOriginalName()) ?: "file.{$extension}", 120, '');
+
+            return ['id' => $id, 'name' => $original, 'size' => filesize("{$dir}/{$id}.{$extension}"), 'type' => self::FILE_TYPES[$extension], 'ext' => $extension];
+        }, array_values($files));
+    }
+
+    /** The file of a message on this ticket, or null. */
+    public static function file(array $ticket, string $id): ?array
+    {
+        foreach ($ticket['messages'] ?? [] as $message) {
+            foreach ($message['files'] ?? [] as $file) {
+                if (($file['id'] ?? null) === $id) {
+                    $path = self::dir()."/files/{$ticket['number']}/{$id}.{$file['ext']}";
+
+                    return is_file($path) ? $file + ['path' => $path] : null;
+                }
+            }
+        }
+
+        return null;
+    }
 
     public static function dir(): string
     {
@@ -81,6 +146,16 @@ final class Tickets
         }, pretty: true);
     }
 
+    /** Adds files to the ticket's first message (files sent with a new ticket). */
+    public static function attachToFirst(string $number, array $files): array
+    {
+        return JsonStore::update(self::path($number), function (array $t) use ($files) {
+            $t['messages'][0]['files'] = array_merge($t['messages'][0]['files'] ?? [], $files);
+
+            return $t;
+        }, pretty: true);
+    }
+
     public static function setStatus(string $number, string $status): array
     {
         return JsonStore::update(self::path($number), function (array $t) use ($status) {
@@ -97,10 +172,17 @@ final class Tickets
         return is_string($token) && $token !== '' && isset($ticket['token_hash']) && hash_equals($ticket['token_hash'], hash('sha256', $token));
     }
 
-    /** The ticket as shown to people: no token. */
+    /** The ticket as shown to people: no token, and each file with the address it is downloaded from. */
     public static function visible(array $ticket): array
     {
         unset($ticket['token_hash'], $ticket['token_enc']);
+
+        foreach ($ticket['messages'] ?? [] as $i => $message) {
+            foreach ($message['files'] ?? [] as $j => $file) {
+                $ticket['messages'][$i]['files'][$j] = collect($file)->only(['id', 'name', 'size', 'type'])->all()
+                    + ['url' => "/api/tickets/{$ticket['number']}/files/{$file['id']}"];
+            }
+        }
 
         return $ticket;
     }

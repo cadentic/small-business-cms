@@ -245,6 +245,19 @@ describe('other screens', () => {
         expect(preview).toMatch(/<meta name="robots" content="noindex, nofollow"/);
     });
 
+    it('asks for a texted code before a WhatsApp choice, and shows a confirmed number its choice', async () => {
+        const guest = await $fetch<string>('/whatsapp');
+        expect(guest).toContain('Text me a code');
+        expect(guest).not.toContain('Opt out');
+        const signedIn = await $fetch<string>('/whatsapp', { headers: { cookie: 'stub_role=employee' } });
+        expect(signedIn).toContain('You get WhatsApp messages from us on this number.');
+        expect(await $fetch<string>('/builder/whatsapp', { headers: { cookie: 'stub_role=admin' } })).toContain('+917760271610');
+    });
+
+    it('lets people attach files to a new ticket', async () => {
+        expect(await $fetch<string>('/contact-us')).toContain('up to 5 files of 10 MB each');
+    });
+
     it('lists sign-ups waiting for approval', async () => {
         const html = await $fetch<string>('/builder/registrations', { headers: { cookie: 'stub_role=admin' } });
         expect(html).toContain('Registrations');

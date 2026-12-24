@@ -45,7 +45,7 @@ class TicketController extends Controller
             'country' => ['nullable', 'string', 'max:100'],
             'details' => ['nullable', 'string', 'max:10000'],
             'additional' => ['nullable', 'string', 'max:10000'],
-        ]);
+        ] + Tickets::fileRules());
 
         $account = Access::account();
         $email = $account['email'] ?? ($data['mail'] ?? null);
@@ -63,6 +63,10 @@ class TicketController extends Controller
             'body' => $data['details'] ?? '',
             'additional' => $data['additional'] ?? null,
         ]);
+
+        if ($request->hasFile('files')) {
+            $ticket = Tickets::attachToFirst($ticket['number'], Tickets::storeFiles($ticket['number'], (array) $request->file('files')));
+        }
 
         $link = Tickets::link($ticket);
 
@@ -89,12 +93,13 @@ class TicketController extends Controller
             'informations' => ['nullable', 'string', 'max:10000'],
             'documents' => ['nullable', 'string', 'max:10000'],
             'contacts' => ['nullable', 'string', 'max:10000'],
-        ]);
+        ] + Tickets::fileRules());
 
         $body = trim(implode("\n\n", array_filter([$data['message'] ?? null, $data['assistance'] ?? null, $data['informations'] ?? null, $data['documents'] ?? null, $data['contacts'] ?? null])));
-        abort_if($body === '', 422, 'Write a message first.');
+        abort_if($body === '' && ! $request->hasFile('files'), 422, 'Write a message first.');
 
-        $ticket = Tickets::addMessage($number, 'customer', $ticket['name'] ?? '', ['body' => $body]);
+        $files = $request->hasFile('files') ? Tickets::storeFiles($number, (array) $request->file('files')) : [];
+        $ticket = Tickets::addMessage($number, 'customer', $ticket['name'] ?? '', array_filter(['body' => $body, 'files' => $files]) + ['body' => '']);
 
         Notify::staff('tickets.reply', "Ticket {$number} has a new message", ["Subject: {$ticket['subject']}"], Notify::url("/builder/tickets?open={$number}"), 'Open the ticket');
 
@@ -108,10 +113,11 @@ class TicketController extends Controller
         $data = $request->validate([
             'message' => ['required', 'string', 'max:20000'],
             'status' => ['nullable', Rule::in(Tickets::STATUSES)],
-        ]);
+        ] + Tickets::fileRules());
 
         $staff = Access::account();
-        $ticket = Tickets::addMessage($number, 'staff', $staff['name'] ?: 'Support', ['body' => $data['message']], $data['status'] ?? 'answered');
+        $files = $request->hasFile('files') ? Tickets::storeFiles($number, (array) $request->file('files')) : [];
+        $ticket = Tickets::addMessage($number, 'staff', $staff['name'] ?: 'Support', array_filter(['body' => $data['message'], 'files' => $files]), $data['status'] ?? 'answered');
 
         Notify::person($ticket['email'] ?? null, "New answer on your ticket {$number}", [
             "Subject: {$ticket['subject']}",
@@ -127,6 +133,22 @@ class TicketController extends Controller
         $data = $request->validate(['status' => ['required', Rule::in(Tickets::STATUSES)]]);
 
         return response()->json(Tickets::visible(Tickets::setStatus($number, $data['status'])));
+    }
+
+    /** Downloads a file attached to a ticket, for whoever may read the ticket. */
+    public function file(Request $request, string $number, string $file)
+    {
+        $ticket = $this->ticket($request, $number);
+        $found = Tickets::file($ticket, $file);
+        abort_unless($found, 404);
+
+        // Always a download, never shown in the page, so an uploaded file can't run as part of the site.
+        return response()->download($found['path'], $found['name'], [
+            'Content-Type' => $found['type'],
+            'X-Content-Type-Options' => 'nosniff',
+            'Content-Security-Policy' => "default-src 'none'; sandbox",
+            'Cache-Control' => 'private, no-store',
+        ]);
     }
 
     private function ticket(Request $request, string $number): array

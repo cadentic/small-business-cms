@@ -66,7 +66,8 @@ npm run test:web     # Nuxt only
 | `/`, `/client_main/...`, `/client_inner/...` and the other page types | Everyone | Pages from the page builder |
 | `/login` | Everyone | Sign in. Staff go to `/admin`, employees and businesses to `/account` |
 | `/employeeregistration`, `/businessregistration` | Everyone | Sign-up with email code, mobile code, the agreement to read and accept, a signature and project details |
-| `/enquiry`, `/contact-us`, `/contact`, `/searchfaq`, `/download`, `/forgot-password`, `/whatsapp` | Everyone | Enquiries, support tickets and help pages |
+| `/enquiry`, `/contact-us`, `/contact`, `/searchfaq`, `/download`, `/forgot-password` | Everyone | Enquiries, support tickets (with up to 5 attached files of 10 MB each) and help pages |
+| `/whatsapp` | Everyone | Opt in or out of WhatsApp messages, after confirming the number with a texted code (or a signed-in account's mobile). Sending STOP or START to the WhatsApp number does the same |
 | `/account` | Employees and businesses | Account details, approval status, project, their own invoices and tickets |
 | `/invoices`, `/invoices/{id}` | Finance staff, and customers for their own | GST invoices with PDF; finance staff also create, issue, mark paid, void and email them |
 | `/admin` | Staff | Dashboard, showing only what each role may see |
@@ -125,7 +126,7 @@ FAQ entries or FAQ sections, FAQPage). `sitemap.xml` lists published pages that 
 | Pages (working copies, published copies, history), shared sections, templates, menus, site settings | `content/builder` (or `CMS_CONTENT_PATH`) | Only published pages, through the API |
 | Help page content and agreement text | `public/json` | Yes |
 | Uploaded images and videos | `public/uploads` (not in git) | Yes |
-| Staff accounts, roles, registrations with their agreement acceptance, signatures, agreement PDFs, tickets (one file each), enquiries, invoices (one file each), billing details, products, transactions | `storage/app/private` (or `CMS_DATA_PATH`) | No |
+| Staff accounts, roles, registrations with their agreement acceptance, signatures, agreement PDFs, tickets (one file each, attachments in `tickets/files`), WhatsApp choices with their history, enquiries, invoices (one file each), billing details, products, transactions | `storage/app/private` (or `CMS_DATA_PATH`) | No |
 | Daily backups of both data folders | `storage/app/backups` (or `CMS_BACKUP_PATH`) | No |
 
 Every save takes a lock on its file, writes a temporary file and renames it over the old one, so two saves

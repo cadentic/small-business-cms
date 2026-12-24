@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\WhatsApp;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
 use Twilio\Rest\Client;
@@ -18,6 +19,15 @@ class ChatBotController extends Controller
 
         $from = (string) $request->input('From');
         $username = trim((string) $request->input('Body'));
+
+        // STOP and START change the sender's WhatsApp choice, as people expect.
+        $word = strtoupper($username);
+        if (in_array($word, ['STOP', 'UNSUBSCRIBE', 'START'], true)) {
+            WhatsApp::choose($from, $word === 'START', 'whatsapp message');
+            $this->sendWhatsAppMessage($word === 'START' ? 'You will get WhatsApp messages from us again. Send STOP to stop.' : 'You will not get any more WhatsApp messages from us. Send START to change your mind.', $from);
+
+            return response()->noContent();
+        }
 
         if (! preg_match('/^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/', $username)) {
             $this->sendWhatsAppMessage('Please send a valid GitHub username.', $from);

@@ -6,20 +6,26 @@ const { data: content } = await useContent<{ title?: string; content?: { title?:
 useSeoMeta({ title: content.value.title || 'New ticket', description: 'Raise a support ticket' });
 
 const api = useLaravel();
-// Attachments are not uploaded yet, so the file field is left out.
+// The file field from the content is drawn by the form itself (files are sent as files[]).
 const fields = computed(() => (content.value.content?.fields ?? []).filter((f) => f.type !== 'file'));
+const fileLabel = computed(() => plain((content.value.content?.fields ?? []).find((f) => f.type === 'file')?.label) || 'Attach files (optional)');
 const form = reactive<Record<string, string>>({});
+const files = ref<File[]>([]);
+const busy = ref(false);
 const created = ref<{ number: string; link: string } | null>(null);
 const error = ref('');
 onMounted(ensureCsrfCookie);
 
 async function submit() {
     error.value = '';
+    busy.value = true;
     try {
         await ensureCsrfCookie();
-        created.value = await api<{ number: string; link: string }>('/contact-us', { method: 'POST', body: form });
+        created.value = await api<{ number: string; link: string }>('/contact-us', { method: 'POST', body: withFiles(form, files.value) });
     } catch (e: any) {
-        error.value = e?.data?.message || 'The ticket could not be created. Please fill in the required fields.';
+        error.value = errorText(e, 'The ticket could not be created. Please fill in the required fields.');
+    } finally {
+        busy.value = false;
     }
 }
 </script>
@@ -38,9 +44,10 @@ async function submit() {
                 <v-combobox v-else-if="f.type === 'select'" v-model="form[f.model]" :items="f.items ?? []" :label="plain(f.label)" variant="outlined" :required="f.required" />
                 <v-text-field v-else v-model="form[f.model]" :label="plain(f.label)" :type="f.model === 'mail' ? 'email' : 'text'" variant="outlined" :required="f.required" />
             </template>
+            <v-file-input v-model="files" :label="fileLabel" :accept="TICKET_FILE_ACCEPT" :rules="TICKET_FILE_RULES" multiple chips show-size variant="outlined" prepend-icon="mdi-paperclip" hint="Pictures, PDF, Word, Excel, text or zip, up to 5 files of 10 MB each" persistent-hint class="mb-4" />
             <p class="mb-4 text-medium-emphasis">{{ plain(content.content?.paragraph) }}</p>
             <v-alert v-if="error" type="error" variant="tonal" density="compact" class="mb-4">{{ error }}</v-alert>
-            <v-btn type="submit" :color="content.content?.button?.color || 'success'" variant="flat">{{ content.content?.button?.label || 'Submit' }}</v-btn>
+            <v-btn type="submit" :loading="busy" :color="content.content?.button?.color || 'success'" variant="flat">{{ content.content?.button?.label || 'Submit' }}</v-btn>
         </v-form>
     </v-container>
 </template>

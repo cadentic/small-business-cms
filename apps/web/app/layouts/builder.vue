@@ -13,6 +13,7 @@ const nav = [
     { to: '/builder/site', title: 'Site and SEO', icon: 'mdi-earth', permission: 'site.edit' },
     { to: '/builder/tickets', title: 'Support tickets', icon: 'mdi-lifebuoy', permission: 'tickets.view' },
     { to: '/builder/enquiries', title: 'Enquiries', icon: 'mdi-email-outline', permission: 'enquiries.view' },
+    { to: '/builder/whatsapp', title: 'WhatsApp choices', icon: 'mdi-whatsapp', permission: 'enquiries.view' },
     { to: '/builder/registrations', title: 'Registrations', icon: 'mdi-account-check-outline', permission: 'registrations.view' },
     { to: '/invoices', title: 'Invoices', icon: 'mdi-receipt-text-outline', permission: 'invoices.view' },
     { to: '/builder/products', title: 'Products', icon: 'mdi-package-variant', permission: 'invoices.manage' },

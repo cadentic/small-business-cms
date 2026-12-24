@@ -12,6 +12,7 @@ if (!ticket.value) throw createError({ statusCode: 404, statusMessage: 'Ticket n
 useSeoMeta({ title: `Ticket ${id}`, robots: 'noindex, nofollow' });
 
 const message = ref('');
+const files = ref<File[]>([]);
 const saved = ref(false);
 const error = ref('');
 const busy = ref(false);
@@ -22,11 +23,12 @@ async function submit() {
     busy.value = true;
     try {
         await ensureCsrfCookie();
-        ticket.value = await api<Ticket>(`/contact/${id}`, { method: 'POST', body: { message: message.value }, query: token ? { token } : {} });
+        ticket.value = await api<Ticket>(`/contact/${id}`, { method: 'POST', body: withFiles({ message: message.value }, files.value), query: token ? { token } : {} });
         saved.value = true;
         message.value = '';
-    } catch {
-        error.value = 'Your message could not be added.';
+        files.value = [];
+    } catch (e: any) {
+        error.value = errorText(e, 'Your message could not be added.');
     } finally {
         busy.value = false;
     }
@@ -47,7 +49,7 @@ async function submit() {
                 {{ m.body }}
                 <p v-if="m.additional" class="mt-2 text-medium-emphasis">{{ m.additional }}</p>
                 <div v-if="m.files?.length" class="mt-2 d-flex flex-wrap ga-2">
-                    <v-chip v-for="f in m.files" :key="f.url" :href="token ? `${f.url}?token=${token}` : f.url" prepend-icon="mdi-paperclip" size="small">{{ f.name }}</v-chip>
+                    <v-chip v-for="f in m.files" :key="f.url" :href="token ? `${f.url}?token=${encodeURIComponent(token)}` : f.url" prepend-icon="mdi-paperclip" size="small">{{ f.name }}</v-chip>
                 </div>
             </v-card-text>
         </v-card>
@@ -56,9 +58,10 @@ async function submit() {
             <h2 class="text-h6 mb-4">Add to this ticket</h2>
             <v-alert v-if="saved" type="success" variant="tonal" density="compact" class="mb-4">Your message was added. We'll email you when support answers.</v-alert>
             <v-form @submit.prevent="submit">
-                <v-textarea v-model="message" label="Your message" variant="outlined" rows="4" auto-grow required />
+                <v-textarea v-model="message" label="Your message" variant="outlined" rows="4" auto-grow />
+                <v-file-input v-model="files" label="Attach files (optional)" :accept="TICKET_FILE_ACCEPT" :rules="TICKET_FILE_RULES" multiple chips show-size variant="outlined" prepend-icon="mdi-paperclip" class="mb-2" />
                 <v-alert v-if="error" type="error" variant="tonal" density="compact" class="mb-4">{{ error }}</v-alert>
-                <v-btn type="submit" color="primary" variant="flat" :loading="busy" :disabled="!message.trim()">Send</v-btn>
+                <v-btn type="submit" color="primary" variant="flat" :loading="busy" :disabled="!message.trim() && !files.length">Send</v-btn>
             </v-form>
         </v-card>
         <v-alert v-else type="info" variant="tonal" class="mt-6">This ticket is closed. <NuxtLink to="/contact-us">Open a new ticket</NuxtLink> if you need more help.</v-alert>

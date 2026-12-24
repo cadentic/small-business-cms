@@ -11,6 +11,7 @@ const filter = ref<string>('not closed');
 const shown = computed(() => (tickets.value ?? []).filter((t) => (filter.value === 'all' ? true : filter.value === 'not closed' ? t.status !== 'closed' : t.status === filter.value)));
 const open = ref<Ticket | null>(null);
 const reply = ref('');
+const files = ref<File[]>([]);
 const nextStatus = ref('answered');
 const busy = ref(false);
 
@@ -24,12 +25,13 @@ async function send() {
     busy.value = true;
     await ensureCsrfCookie();
     try {
-        open.value = await api<Ticket>(`/api/tickets/${open.value.number}/reply`, { method: 'POST', body: { message: reply.value.trim(), status: nextStatus.value } });
+        open.value = await api<Ticket>(`/api/tickets/${open.value.number}/reply`, { method: 'POST', body: withFiles({ message: reply.value.trim(), status: nextStatus.value }, files.value) });
         reply.value = '';
+        files.value = [];
         message.value = { text: 'Reply sent. The customer has been emailed.', color: 'success' };
         await refresh();
-    } catch {
-        message.value = { text: 'The reply could not be sent.', color: 'error' };
+    } catch (e: any) {
+        message.value = { text: errorText(e, 'The reply could not be sent.'), color: 'error' };
     } finally {
         busy.value = false;
     }
@@ -101,6 +103,7 @@ onMounted(() => {
                     </v-sheet>
                     <template v-if="can('tickets.reply')">
                         <v-textarea v-model="reply" label="Reply to the customer" rows="3" auto-grow variant="outlined" class="mt-4" />
+                        <v-file-input v-model="files" label="Attach files (optional)" :accept="TICKET_FILE_ACCEPT" :rules="TICKET_FILE_RULES" multiple chips show-size density="compact" variant="outlined" prepend-icon="mdi-paperclip" class="mb-2" />
                         <div class="d-flex align-center ga-2">
                             <v-select v-model="nextStatus" :items="TICKET_STATUSES" label="Then set the ticket to" density="compact" variant="outlined" hide-details style="max-width: 240px" />
                             <v-spacer />
