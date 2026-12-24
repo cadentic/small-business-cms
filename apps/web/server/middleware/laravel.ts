@@ -16,7 +16,7 @@ const NUXT_PATHS = [
 
 /** Screens that Nuxt shows, while the forms on them still post to Laravel at the same address. */
 const NUXT_SCREENS = [
-    /^\/(login|enquiry|contact|contact-us|searchfaq|download|forgot-password|whatsapp)\/?$/,
+    /^\/(login|enquiry|contact|contact-us|searchfaq|download|forgot-password|whatsapp|createinvoice|allinvoices)\/?$/,
     /^\/contact\/[0-9]{1,12}\/?$/,
 ];
 

@@ -137,6 +137,11 @@ describe('other screens', () => {
         expect(await $fetch<string>('/login')).toContain('Cadentic account sign in');
     });
 
+    it('asks visitors to sign in before the invoice screens', async () => {
+        expect(await $fetch<string>('/createinvoice')).toContain('Please sign in');
+        expect(await $fetch<string>('/allinvoices')).toContain('Please sign in');
+    });
+
     it('answers 404 for a ticket that does not exist', async () => {
         const res = await fetch('/contact/77', { headers: { accept: 'text/html' } });
         expect(res.status).toBe(404);
