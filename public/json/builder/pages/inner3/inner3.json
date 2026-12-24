@@ -6,7 +6,7 @@
     "seo": [],
     "sections": [
         {
-            "uid": "s_aqubh1vlo5",
+            "uid": "s_d7eyd8rluc",
             "key": "sidebar",
             "type": "sidebar",
             "props": [
@@ -33,7 +33,7 @@
             ]
         },
         {
-            "uid": "s_zsya9ajfnt",
+            "uid": "s_0m7nn3c8hs",
             "key": "section1",
             "type": "section1",
             "props": {
@@ -75,7 +75,7 @@
             }
         },
         {
-            "uid": "s_b1rz6qh2pz",
+            "uid": "s_kmjfz6trnx",
             "key": "section2",
             "type": "section2",
             "props": {
@@ -108,7 +108,7 @@
             }
         },
         {
-            "uid": "s_hidcysris1",
+            "uid": "s_yf4prgoj6e",
             "key": "section3",
             "type": "section3",
             "props": {
@@ -152,7 +152,7 @@
             }
         },
         {
-            "uid": "s_fbtboiupv6",
+            "uid": "s_uowswm4z5z",
             "key": "section4",
             "type": "section4",
             "props": {
@@ -182,7 +182,7 @@
             }
         },
         {
-            "uid": "s_bkjyuiq1nc",
+            "uid": "s_qno6nasvrs",
             "key": "section6",
             "type": "section6",
             "props": {
@@ -238,7 +238,7 @@
             }
         },
         {
-            "uid": "s_fzembvskcr",
+            "uid": "s_a6qilqlw9b",
             "key": "section7",
             "type": "section7",
             "props": {
@@ -252,7 +252,7 @@
             }
         },
         {
-            "uid": "s_iretab8udq",
+            "uid": "s_ujnqyyrttq",
             "key": "section8",
             "type": "section8",
             "props": {
@@ -294,7 +294,7 @@
             }
         },
         {
-            "uid": "s_75fx0a4nlp",
+            "uid": "s_44wxpxtuqp",
             "key": "section9",
             "type": "section9",
             "props": {
@@ -395,10 +395,10 @@
             }
         },
         {
-            "uid": "s_j6pxnhmclh",
+            "uid": "s_ts22duxppp",
             "key": "footer",
             "ref": "footer_4"
         }
     ],
-    "updated_at": "2026-12-24T13:43:19+00:00"
+    "updated_at": "2026-12-24T13:45:55+00:00"
 }

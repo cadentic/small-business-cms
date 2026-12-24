@@ -6,7 +6,7 @@
     "seo": [],
     "sections": [
         {
-            "uid": "s_e1lce6bkst",
+            "uid": "s_jmwvpwmzqu",
             "key": "sidebar",
             "type": "sidebar",
             "props": [
@@ -33,7 +33,7 @@
             ]
         },
         {
-            "uid": "s_pzk7df8zhz",
+            "uid": "s_vws9gjpf98",
             "key": "appbar",
             "type": "appbar",
             "props": [
@@ -64,7 +64,7 @@
             ]
         },
         {
-            "uid": "s_naszpveirj",
+            "uid": "s_0fvoqgnopv",
             "key": "section1",
             "type": "section1",
             "props": {
@@ -119,7 +119,7 @@
             }
         },
         {
-            "uid": "s_aw0kcaorr1",
+            "uid": "s_wlwzq8vf7r",
             "key": "section2",
             "type": "section2",
             "props": {
@@ -170,7 +170,7 @@
             }
         },
         {
-            "uid": "s_q6ybusifol",
+            "uid": "s_nqjdfgtldr",
             "key": "section3",
             "type": "section3",
             "props": {
@@ -333,7 +333,7 @@
             }
         },
         {
-            "uid": "s_bt7zbdldnj",
+            "uid": "s_av10eyltek",
             "key": "section4",
             "type": "section4",
             "props": {
@@ -373,7 +373,7 @@
             }
         },
         {
-            "uid": "s_ns9topflut",
+            "uid": "s_scuwv41mop",
             "key": "section5",
             "type": "section5",
             "props": {
@@ -438,7 +438,7 @@
             }
         },
         {
-            "uid": "s_1iqeinqhuo",
+            "uid": "s_clslhxqefu",
             "key": "contactarea",
             "type": "contactarea",
             "props": {
@@ -501,10 +501,10 @@
             }
         },
         {
-            "uid": "s_rpxmzkywfb",
+            "uid": "s_aucfamdxuc",
             "key": "footer",
             "ref": "footer_3"
         }
     ],
-    "updated_at": "2026-12-24T13:43:19+00:00"
+    "updated_at": "2026-12-24T13:45:55+00:00"
 }

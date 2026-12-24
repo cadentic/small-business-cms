@@ -6,7 +6,7 @@
     "seo": [],
     "sections": [
         {
-            "uid": "s_o7g1uhp3lk",
+            "uid": "s_hh51dazez5",
             "key": "header",
             "type": "header",
             "props": {
@@ -17,7 +17,28 @@
             }
         },
         {
-            "uid": "s_uesvx04apf",
+            "uid": "s_cyb6kqlihs",
+            "key": "crt",
+            "type": "crt",
+            "props": {
+                "id": 2,
+                "bg_color": "#4d41b3",
+                "class_name": [
+                    "imgcrts",
+                    "imgcrts1",
+                    "imgcrts2",
+                    "imgcrts3",
+                    "imgcrts4",
+                    "imgcrts5",
+                    "imgcrts6",
+                    "imgcrts7",
+                    "imgcrts8",
+                    "imgcrts9"
+                ]
+            }
+        },
+        {
+            "uid": "s_x3uy8laxd0",
             "key": "banner",
             "type": "banner",
             "props": {
@@ -82,28 +103,7 @@
             }
         },
         {
-            "uid": "s_ctuth2su98",
-            "key": "crt",
-            "type": "crt",
-            "props": {
-                "id": 2,
-                "bg_color": "#4d41b3",
-                "class_name": [
-                    "imgcrts",
-                    "imgcrts1",
-                    "imgcrts2",
-                    "imgcrts3",
-                    "imgcrts4",
-                    "imgcrts5",
-                    "imgcrts6",
-                    "imgcrts7",
-                    "imgcrts8",
-                    "imgcrts9"
-                ]
-            }
-        },
-        {
-            "uid": "s_nsnlgxnyx3",
+            "uid": "s_ua2m4tlz7b",
             "key": "video",
             "type": "video",
             "props": {
@@ -121,7 +121,7 @@
             }
         },
         {
-            "uid": "s_zai2k2urap",
+            "uid": "s_is6nmhwxln",
             "key": "social_link",
             "type": "social_link",
             "props": {
@@ -164,10 +164,10 @@
             }
         },
         {
-            "uid": "s_vx59e6cshs",
+            "uid": "s_onkwcwrf1s",
             "key": "footer",
             "ref": "footer"
         }
     ],
-    "updated_at": "2026-12-24T13:43:19+00:00"
+    "updated_at": "2026-12-24T13:45:55+00:00"
 }

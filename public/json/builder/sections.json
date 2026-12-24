@@ -8,7 +8,7 @@
             "bg_color": "#4d41b3",
             "text": "2019 Copyright"
         },
-        "updated_at": "2026-12-24T13:43:19+00:00"
+        "updated_at": "2026-12-24T13:45:55+00:00"
     },
     {
         "id": "footer_2",
@@ -85,7 +85,7 @@
             ],
             "copyright": "2019 Copyright"
         },
-        "updated_at": "2026-12-24T13:43:19+00:00"
+        "updated_at": "2026-12-24T13:45:55+00:00"
     },
     {
         "id": "footer_3",
@@ -160,7 +160,7 @@
             ],
             "copyright": "2019 Copyright"
         },
-        "updated_at": "2026-12-24T13:43:19+00:00"
+        "updated_at": "2026-12-24T13:45:55+00:00"
     },
     {
         "id": "footer_4",
@@ -237,6 +237,6 @@
             "data-wow-duration": "2.5s",
             "data-wow-delay": ".2s"
         },
-        "updated_at": "2026-12-24T13:43:19+00:00"
+        "updated_at": "2026-12-24T13:45:55+00:00"
     }
 ]

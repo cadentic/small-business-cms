@@ -222,4 +222,25 @@ class PageBuilderTest extends TestCase
 
         $this->getJson('/api/builder/site')->assertJsonPath('organization.same_as.0', 'https://www.linkedin.com/company/cadentic/');
     }
+
+    public function test_main_pages_keep_their_on_screen_order_in_the_old_layout(): void
+    {
+        File::ensureDirectoryExists($this->public.'/json/client_main');
+        // The old main page orders sections by "id": header 1, crt 2, banner 3.
+        file_put_contents($this->public.'/json/client_main/home.json', json_encode([
+            'header' => ['id' => 1], 'banner' => ['id' => 3, 'title' => 'Hi'], 'crt' => ['id' => 2],
+        ]));
+
+        $builder = app(PageBuilder::class);
+        $builder->saveTemplate('main', ['sections' => []]);
+        $builder->importLegacy('main', 'home');
+        $this->assertSame(['header', 'crt', 'banner'], array_column($this->getJson('/api/builder/pages/main/home?format=raw')->json('sections'), 'key'));
+
+        // Move the banner to the top; the old layout's ids follow.
+        $uids = array_column($builder->readPage('main', 'home')['sections'], 'uid');
+        $this->asAdmin()->putJson('/api/builder/pages/main/home/order', ['order' => [$uids[2], $uids[0], $uids[1]]])->assertOk();
+
+        $legacy = json_decode(file_get_contents($this->public.'/json/client_main/home.json'), true);
+        $this->assertSame(['banner' => 1, 'header' => 2, 'crt' => 3], array_map(fn ($s) => $s['id'], $legacy));
+    }
 }

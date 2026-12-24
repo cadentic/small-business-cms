@@ -3,7 +3,7 @@
     "name": "Innerblank2 page",
     "sections": [
         {
-            "uid": "s_w4buuywx6m",
+            "uid": "s_qcnyqxdqs0",
             "key": "sidebar",
             "type": "sidebar",
             "props": [
@@ -30,7 +30,7 @@
             ]
         },
         {
-            "uid": "s_vthz7e4nr5",
+            "uid": "s_aco93fgqtw",
             "key": "appbar",
             "type": "appbar",
             "props": [
@@ -61,7 +61,7 @@
             ]
         },
         {
-            "uid": "s_6zaqtr8x1o",
+            "uid": "s_dqvd9dobzf",
             "key": "section1",
             "type": "section1",
             "props": {
@@ -124,7 +124,7 @@
             }
         },
         {
-            "uid": "s_n8qj0eg08r",
+            "uid": "s_8qjgo9iz9i",
             "key": "section2",
             "type": "section2",
             "props": {
@@ -175,7 +175,7 @@
             }
         },
         {
-            "uid": "s_ip5ca4ebei",
+            "uid": "s_vykggubg8n",
             "key": "section3",
             "type": "section3",
             "props": {
@@ -338,7 +338,7 @@
             }
         },
         {
-            "uid": "s_faeuzjrk8m",
+            "uid": "s_p2gdlrpavv",
             "key": "section4",
             "type": "section4",
             "props": {
@@ -378,7 +378,7 @@
             }
         },
         {
-            "uid": "s_lhroiwcbz9",
+            "uid": "s_jeswn7puyb",
             "key": "section5",
             "type": "section5",
             "props": {
@@ -443,7 +443,7 @@
             }
         },
         {
-            "uid": "s_ur5gyrdbm7",
+            "uid": "s_ljve89nquc",
             "key": "contactarea",
             "type": "contactarea",
             "props": {
@@ -506,7 +506,7 @@
             }
         },
         {
-            "uid": "s_3czvml3yji",
+            "uid": "s_ypq8sv5fao",
             "key": "footer",
             "ref": "footer_3"
         }

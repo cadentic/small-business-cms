@@ -376,10 +376,20 @@ class PageBuilder
     public function legacyLayout(string $template, string $name): array
     {
         $out = [];
+        $position = 1;
+        $ordered = in_array($template, Legacy::ORDERED_BY_ID, true);
 
         foreach ($this->resolvedPage($template, $name)['sections'] as $section) {
             $key = $section['key'] ?? Str::afterLast($section['type'] ?? $section['uid'], '.');
-            $out[$key] = $section['props'] ?? new \stdClass;
+            $props = $section['props'] ?? [];
+
+            // The main page type uses each section's "id" as its position on screen.
+            if ($ordered && is_array($props) && ! array_is_list($props) && is_numeric($props['id'] ?? null)) {
+                $props['id'] = $position;
+            }
+
+            $out[$key] = $props === [] ? new \stdClass : $props;
+            $position++;
         }
 
         return $out;
@@ -411,6 +421,8 @@ class PageBuilder
         if (! is_array($data)) {
             return null;
         }
+
+        $data = Legacy::inDisplayOrder($template, $data);
 
         if (! $this->exists($template, $name)) {
             $page = ['template' => $template, 'name' => $name, 'title' => $title ?? Str::headline($name), 'sections' => []];

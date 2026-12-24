@@ -3,7 +3,7 @@
     "name": "Main page",
     "sections": [
         {
-            "uid": "s_x80zfj68hs",
+            "uid": "s_wmhag0esep",
             "key": "header",
             "type": "header",
             "props": {
@@ -14,7 +14,28 @@
             }
         },
         {
-            "uid": "s_pjomtpos1b",
+            "uid": "s_z3yva2ludm",
+            "key": "crt",
+            "type": "crt",
+            "props": {
+                "id": 2,
+                "bg_color": "#4d41b3",
+                "class_name": [
+                    "imgcrts",
+                    "imgcrts1",
+                    "imgcrts2",
+                    "imgcrts3",
+                    "imgcrts4",
+                    "imgcrts5",
+                    "imgcrts6",
+                    "imgcrts7",
+                    "imgcrts8",
+                    "imgcrts9"
+                ]
+            }
+        },
+        {
+            "uid": "s_2zpnjzxvss",
             "key": "banner",
             "type": "banner",
             "props": {
@@ -94,28 +115,7 @@
             }
         },
         {
-            "uid": "s_k7djvq7hir",
-            "key": "crt",
-            "type": "crt",
-            "props": {
-                "id": 2,
-                "bg_color": "#4d41b3",
-                "class_name": [
-                    "imgcrts",
-                    "imgcrts1",
-                    "imgcrts2",
-                    "imgcrts3",
-                    "imgcrts4",
-                    "imgcrts5",
-                    "imgcrts6",
-                    "imgcrts7",
-                    "imgcrts8",
-                    "imgcrts9"
-                ]
-            }
-        },
-        {
-            "uid": "s_ttpagbsrnl",
+            "uid": "s_yfipmekeuh",
             "key": "video",
             "type": "video",
             "props": {
@@ -133,7 +133,7 @@
             }
         },
         {
-            "uid": "s_kzvva0e9zq",
+            "uid": "s_qgqzvxevxk",
             "key": "social_link",
             "type": "social_link",
             "props": {
@@ -176,7 +176,7 @@
             }
         },
         {
-            "uid": "s_3wnzdintkt",
+            "uid": "s_w9ceqhg4zg",
             "key": "footer",
             "ref": "footer"
         }

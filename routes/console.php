@@ -131,7 +131,8 @@ Artisan::command('app:builder-import {--force : Replace builder files that alrea
         $this->line("Shared section {$shared['id']} used by: ".implode(', ', $footer['templates']));
     }
 
-    $toSections = function (array $data) use ($refs) {
+    $toSections = function (array $data, string $template) use ($refs) {
+        $data = App\Builder\Legacy::inDisplayOrder($template, $data);
         $sections = [];
         foreach ($data as $key => $props) {
             $hash = md5(json_encode($props));
@@ -150,7 +151,7 @@ Artisan::command('app:builder-import {--force : Replace builder files that alrea
         }
 
         if ($force || ! is_file($pages->root("templates/{$template}.json"))) {
-            $pages->saveTemplate($template, ['name' => Illuminate\Support\Str::headline($template).' page', 'sections' => $toSections($data)]);
+            $pages->saveTemplate($template, ['name' => Illuminate\Support\Str::headline($template).' page', 'sections' => $toSections($data, $template)]);
             $this->line("Template {$template}");
         }
 
@@ -168,7 +169,7 @@ Artisan::command('app:builder-import {--force : Replace builder files that alrea
             File::delete($pages->root("pages/{$template}/{$name}.json"));
             $pages->withoutLegacyExport(function ($pages) use ($template, $name, $pageData, $toSections) {
                 $pages->createPage($template, $name);
-                $pages->savePage($template, $name, ['sections' => $toSections($pageData)]);
+                $pages->savePage($template, $name, ['sections' => $toSections($pageData, $template)]);
             });
             $this->line("Page {$template}/{$name}");
         }

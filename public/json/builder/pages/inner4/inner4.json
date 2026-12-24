@@ -6,7 +6,7 @@
     "seo": [],
     "sections": [
         {
-            "uid": "s_xf9nlcayxp",
+            "uid": "s_v91w7eqj2j",
             "key": "sidebar",
             "type": "sidebar",
             "props": [
@@ -33,7 +33,7 @@
             ]
         },
         {
-            "uid": "s_8y6hxjbkhk",
+            "uid": "s_vnnxwic5bc",
             "key": "video_banner",
             "type": "video_banner",
             "props": {
@@ -58,7 +58,7 @@
             }
         },
         {
-            "uid": "s_y3dtodu2lg",
+            "uid": "s_74jyqoz7vv",
             "key": "appbar",
             "type": "appbar",
             "props": {
@@ -103,7 +103,7 @@
             }
         },
         {
-            "uid": "s_fgrkwarqg1",
+            "uid": "s_zena2amcm9",
             "key": "innovation",
             "type": "innovation",
             "props": {
@@ -140,7 +140,7 @@
             }
         },
         {
-            "uid": "s_jw5n4xrmk0",
+            "uid": "s_nhcewapblc",
             "key": "carousel",
             "type": "carousel",
             "props": {
@@ -160,7 +160,7 @@
             }
         },
         {
-            "uid": "s_boxi337uqc",
+            "uid": "s_a05g9owghe",
             "key": "testimonial",
             "type": "testimonial",
             "props": {
@@ -200,7 +200,7 @@
             }
         },
         {
-            "uid": "s_yvrhdz6zn3",
+            "uid": "s_uef6f1othz",
             "key": "about",
             "type": "about",
             "props": {
@@ -283,7 +283,7 @@
             }
         },
         {
-            "uid": "s_jbjfa3pdmq",
+            "uid": "s_hsi7bhx4h8",
             "key": "offerings",
             "type": "offerings",
             "props": {
@@ -334,7 +334,7 @@
             }
         },
         {
-            "uid": "s_k7hcowlzud",
+            "uid": "s_bbdtwpxngb",
             "key": "partners",
             "type": "partners",
             "props": {
@@ -361,7 +361,7 @@
             }
         },
         {
-            "uid": "s_7lx9orp2wd",
+            "uid": "s_t32ngxnetj",
             "key": "work",
             "type": "work",
             "props": {
@@ -403,7 +403,7 @@
             }
         },
         {
-            "uid": "s_kuqsffd6ml",
+            "uid": "s_bolzggvxzn",
             "key": "eventarea",
             "type": "eventarea",
             "props": [
@@ -424,7 +424,7 @@
             ]
         },
         {
-            "uid": "s_jzgp0b9ham",
+            "uid": "s_fg4o1u59qd",
             "key": "contactarea",
             "type": "contactarea",
             "props": {
@@ -486,10 +486,10 @@
             }
         },
         {
-            "uid": "s_bjin9ba2ig",
+            "uid": "s_qdfu3q9bxb",
             "key": "footer",
             "ref": "footer_3"
         }
     ],
-    "updated_at": "2026-12-24T13:43:19+00:00"
+    "updated_at": "2026-12-24T13:45:55+00:00"
 }

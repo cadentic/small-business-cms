@@ -3,7 +3,7 @@
     "name": "Innerblank page",
     "sections": [
         {
-            "uid": "s_gg9zyign32",
+            "uid": "s_mv0zummsqz",
             "key": "section1",
             "type": "section1",
             "props": {
@@ -61,7 +61,7 @@
             }
         },
         {
-            "uid": "s_40bpzp3vbr",
+            "uid": "s_yovanii2a8",
             "key": "section2",
             "type": "section2",
             "props": {
@@ -99,7 +99,7 @@
             }
         },
         {
-            "uid": "s_29qhds8wes",
+            "uid": "s_1ewdqykt1w",
             "key": "footer",
             "ref": "footer_3"
         }

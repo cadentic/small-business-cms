@@ -3,7 +3,7 @@
     "name": "Main New menu",
     "items": [
         {
-            "uid": "m_isjw7dhu",
+            "uid": "m_1eymfw4q",
             "label": "Database Administration",
             "link": {
                 "type": "url",
@@ -12,7 +12,7 @@
             "children": []
         },
         {
-            "uid": "m_max4lcrh",
+            "uid": "m_mlfqn8rx",
             "label": "Cloud",
             "link": {
                 "type": "url",
@@ -21,7 +21,7 @@
             "children": []
         },
         {
-            "uid": "m_9inqh1og",
+            "uid": "m_wlb6t2xh",
             "label": "Migration",
             "link": {
                 "type": "url",
@@ -30,7 +30,7 @@
             "children": []
         },
         {
-            "uid": "m_56rh1nlt",
+            "uid": "m_sjl8813r",
             "label": "Directors infos",
             "link": {
                 "type": "url",
@@ -39,7 +39,7 @@
             "children": []
         },
         {
-            "uid": "m_dvmclwgn",
+            "uid": "m_7pcljwa8",
             "label": "Nature & Mode of work",
             "link": {
                 "type": "url",
@@ -48,7 +48,7 @@
             "children": []
         },
         {
-            "uid": "m_obkyrp0p",
+            "uid": "m_faroyt7p",
             "label": "Hardware and Networking component",
             "link": {
                 "type": "url",
@@ -57,7 +57,7 @@
             "children": []
         },
         {
-            "uid": "m_wrezhwkr",
+            "uid": "m_crcgzopu",
             "label": "Staffing",
             "link": {
                 "type": "url",
@@ -66,7 +66,7 @@
             "children": []
         },
         {
-            "uid": "m_ygxjuwee",
+            "uid": "m_y3uhxtmv",
             "label": "Corporate Training on Oracle",
             "link": {
                 "type": "url",
@@ -75,7 +75,7 @@
             "children": []
         },
         {
-            "uid": "m_zmofh5ob",
+            "uid": "m_laiuvpth",
             "label": "Corporate Training on Redhat",
             "link": {
                 "type": "url",
@@ -84,5 +84,5 @@
             "children": []
         }
     ],
-    "updated_at": "2026-12-24T13:43:19+00:00"
+    "updated_at": "2026-12-24T13:45:55+00:00"
 }

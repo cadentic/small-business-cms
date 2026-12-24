@@ -3,7 +3,7 @@
     "name": "Inner2 page",
     "sections": [
         {
-            "uid": "s_d8rfnig4oq",
+            "uid": "s_dusepzcamp",
             "key": "sidebar",
             "type": "sidebar",
             "props": [
@@ -30,7 +30,7 @@
             ]
         },
         {
-            "uid": "s_z22bodeoor",
+            "uid": "s_r4sr2gfb8x",
             "key": "section1",
             "type": "section1",
             "props": {
@@ -63,7 +63,7 @@
             }
         },
         {
-            "uid": "s_3flfu01uxo",
+            "uid": "s_homva5guy6",
             "key": "section2",
             "type": "section2",
             "props": {
@@ -96,7 +96,7 @@
             }
         },
         {
-            "uid": "s_pvhi7y2z9q",
+            "uid": "s_fabnu5g6b7",
             "key": "section3",
             "type": "section3",
             "props": {
@@ -154,7 +154,7 @@
             }
         },
         {
-            "uid": "s_mcuzarq9qv",
+            "uid": "s_ztdhjctpmo",
             "key": "section4",
             "type": "section4",
             "props": {
@@ -169,7 +169,7 @@
             }
         },
         {
-            "uid": "s_ywjdocfnby",
+            "uid": "s_qxjrl2kmjz",
             "key": "section5",
             "type": "section5",
             "props": {
@@ -297,7 +297,7 @@
             }
         },
         {
-            "uid": "s_s96qmjyjt8",
+            "uid": "s_bxwccd95xt",
             "key": "section6",
             "type": "section6",
             "props": {
@@ -329,7 +329,7 @@
             }
         },
         {
-            "uid": "s_uvi4hd2x4q",
+            "uid": "s_ti8x6ohcsa",
             "key": "section7",
             "type": "section7",
             "props": {
@@ -378,7 +378,7 @@
             }
         },
         {
-            "uid": "s_elvg67crl4",
+            "uid": "s_2glu8h0djm",
             "key": "section8",
             "type": "section8",
             "props": {
@@ -393,7 +393,7 @@
             }
         },
         {
-            "uid": "s_lmlj6pjpze",
+            "uid": "s_c8ykv6rqfq",
             "key": "section9",
             "type": "section9",
             "props": {
@@ -421,7 +421,7 @@
             }
         },
         {
-            "uid": "s_jurvhxkfnk",
+            "uid": "s_m5pxxdtqny",
             "key": "footer",
             "ref": "footer_3"
         }

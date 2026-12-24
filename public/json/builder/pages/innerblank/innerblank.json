@@ -6,7 +6,7 @@
     "seo": [],
     "sections": [
         {
-            "uid": "s_qp7hapeb4w",
+            "uid": "s_cra96cchfw",
             "key": "section1",
             "type": "section1",
             "props": {
@@ -64,7 +64,7 @@
             }
         },
         {
-            "uid": "s_ixiwtpbzs8",
+            "uid": "s_aetnqmkyov",
             "key": "section2",
             "type": "section2",
             "props": {
@@ -102,10 +102,10 @@
             }
         },
         {
-            "uid": "s_iba4qba0kc",
+            "uid": "s_7ueb8u4eos",
             "key": "footer",
             "ref": "footer_3"
         }
     ],
-    "updated_at": "2026-12-24T13:43:19+00:00"
+    "updated_at": "2026-12-24T13:45:55+00:00"
 }

@@ -3,7 +3,7 @@
     "name": "Offcanvas menu",
     "items": [
         {
-            "uid": "m_loxtzoim",
+            "uid": "m_dnloboua",
             "label": "Products",
             "link": {
                 "type": "url",
@@ -11,7 +11,7 @@
             },
             "children": [
                 {
-                    "uid": "m_n4oynr5r",
+                    "uid": "m_ctduuxga",
                     "label": "First Menu",
                     "icon": "mdi-home",
                     "link": {
@@ -21,7 +21,7 @@
                     "children": []
                 },
                 {
-                    "uid": "m_rcsrnmsg",
+                    "uid": "m_70rsi2ay",
                     "label": "Whatsapp",
                     "icon": "mdi-home",
                     "link": {
@@ -31,7 +31,7 @@
                     "children": []
                 },
                 {
-                    "uid": "m_qcbkup9w",
+                    "uid": "m_ekk1iobz",
                     "label": "Invoice",
                     "icon": "mdi-home",
                     "link": {
@@ -41,7 +41,7 @@
                     "children": []
                 },
                 {
-                    "uid": "m_bbbof7ih",
+                    "uid": "m_xgrfa8bc",
                     "label": "Enquiry",
                     "icon": "mdi-home",
                     "link": {
@@ -53,7 +53,7 @@
             ]
         },
         {
-            "uid": "m_2lef6gkw",
+            "uid": "m_htwelqye",
             "label": "Another titla",
             "link": {
                 "type": "url",
@@ -61,7 +61,7 @@
             },
             "children": [
                 {
-                    "uid": "m_euio1wqi",
+                    "uid": "m_d7sbkqw9",
                     "label": "First Menu",
                     "icon": "mdi-home",
                     "link": {
@@ -71,7 +71,7 @@
                     "children": []
                 },
                 {
-                    "uid": "m_kcc0jrd4",
+                    "uid": "m_vttorppc",
                     "label": "Whatsapp",
                     "icon": "mdi-home",
                     "link": {
@@ -81,7 +81,7 @@
                     "children": []
                 },
                 {
-                    "uid": "m_fog4wfzu",
+                    "uid": "m_0b1nsa2c",
                     "label": "Invoice",
                     "icon": "mdi-home",
                     "link": {
@@ -91,7 +91,7 @@
                     "children": []
                 },
                 {
-                    "uid": "m_r5cjzywx",
+                    "uid": "m_wt7m1fvi",
                     "label": "Enquiry",
                     "icon": "mdi-home",
                     "link": {
@@ -103,5 +103,5 @@
             ]
         }
     ],
-    "updated_at": "2026-12-24T13:43:19+00:00"
+    "updated_at": "2026-12-24T13:45:55+00:00"
 }
