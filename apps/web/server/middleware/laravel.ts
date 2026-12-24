@@ -1,4 +1,4 @@
-import { getRequestURL, proxyRequest } from 'h3';
+import { getMethod, getRequestURL, proxyRequest } from 'h3';
 import { laravelUrl } from '../utils/laravel';
 
 /**
@@ -14,10 +14,21 @@ const NUXT_PATHS = [
     /^\/(sitemap\.xml|robots\.txt|llms\.txt|llms-full\.txt)$/,
 ];
 
+/** Screens that Nuxt shows, while the forms on them still post to Laravel at the same address. */
+const NUXT_SCREENS = [
+    /^\/(login|enquiry|contact|contact-us|searchfaq|download|forgot-password|whatsapp)\/?$/,
+    /^\/contact\/[0-9]{1,12}\/?$/,
+];
+
 export default defineEventHandler((event) => {
     const url = getRequestURL(event);
 
     if (NUXT_PATHS.some((re) => re.test(url.pathname))) {
+        return;
+    }
+
+    const method = getMethod(event);
+    if ((method === 'GET' || method === 'HEAD') && NUXT_SCREENS.some((re) => re.test(url.pathname))) {
         return;
     }
 

@@ -123,6 +123,32 @@ describe('builder screens', () => {
     });
 });
 
+describe('other screens', () => {
+    it('renders the enquiry, tickets, ticket and search screens', async () => {
+        expect(await $fetch<string>('/enquiry')).toContain('Enquiry Us');
+        expect(await $fetch<string>('/contact')).toContain('Printer');
+
+        const ticket = await $fetch<string>('/contact/5');
+        expect(ticket).toContain('Ticket 5');
+        expect(ticket).toContain('We are on it');
+        expect(ticket).not.toContain('<b onclick');
+
+        expect(await $fetch<string>('/searchfaq?q=order')).toContain('How to place an order');
+        expect(await $fetch<string>('/login')).toContain('Cadentic account sign in');
+    });
+
+    it('answers 404 for a ticket that does not exist', async () => {
+        const res = await fetch('/contact/77', { headers: { accept: 'text/html' } });
+        expect(res.status).toBe(404);
+    });
+
+    it('sends form posts on those screens to Laravel', async () => {
+        expect(await $fetch('/enquiry', { method: 'POST', body: {} })).toEqual({ posted: '/enquiry' });
+        expect(await $fetch('/login', { method: 'POST', body: {} })).toEqual({ posted: '/login' });
+        expect(await $fetch('/contact/5', { method: 'POST', body: {} })).toEqual({ posted: '/contact/5' });
+    });
+});
+
 describe('forwarding to Laravel', () => {
     it('passes other paths to the Laravel app', async () => {
         expect(await $fetch('/hello-from-laravel')).toEqual({ from: 'laravel' });

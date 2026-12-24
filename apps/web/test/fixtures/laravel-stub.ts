@@ -60,6 +60,10 @@ function route(path: string): unknown | undefined {
     const match = path.match(/^\/api\/builder\/pages\/([^/]+)\/([^/]+)$/);
     if (match) return pages[`${match[1]}/${match[2]}`];
     if (path === '/hello-from-laravel') return { from: 'laravel' };
+    if (path === '/json/enquiry-component.json') return { title: 'Enquiry Us', fields: [{ model: 'name', label: 'Name' }, { model: 'email', label: 'Email' }, { model: 'message', label: 'Message' }] };
+    if (path === '/json/contact-us-history.json') return { title: 'My tickets', tickets: [{ ticket_number: 5, subject: 'Printer', status: 'Open', created_date: '24/12/2026', closed_date: '' }] };
+    if (path === '/json/tickets/5.json') return [{ name: 'Asha', subject: 'Printer', details: 'It jams', replier: 'client' }, { reply: '<b onclick="x()">We are on it</b>', replier: 'admin' }];
+    if (path === '/json/popular_answers.json') return { title: 'Popular question', items: [{ title: 'Orders', content: 'How to place an order', link: 'https://example.com/order' }] };
 
     return undefined;
 }
@@ -67,7 +71,8 @@ function route(path: string): unknown | undefined {
 export async function startLaravelStub(): Promise<{ url: string; close: () => Promise<void> }> {
     const server: Server = createServer((req, res) => {
         const url = new URL(req.url ?? '/', 'http://stub');
-        const body = route(url.pathname);
+        // Forms post to Laravel at the same address as the Nuxt screen.
+        const body = req.method === 'POST' ? { posted: url.pathname } : route(url.pathname);
         res.statusCode = body === undefined ? 404 : 200;
         res.setHeader('Content-Type', 'application/json');
         res.end(JSON.stringify(body ?? { message: 'Not found' }));

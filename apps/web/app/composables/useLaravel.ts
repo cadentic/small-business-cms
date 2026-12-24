@@ -29,6 +29,28 @@ export function useLaravel() {
     });
 }
 
+/**
+ * Makes sure the browser has Laravel's XSRF-TOKEN cookie before a form posts to Laravel.
+ * Pages that Nuxt renders never reach Laravel on their own, so ask it once.
+ */
+export async function ensureCsrfCookie() {
+    if (import.meta.client && !document.cookie.includes('XSRF-TOKEN=')) {
+        await $fetch('/api/builder/me', { credentials: 'include' }).catch(() => null);
+    }
+}
+
+/** Reads a content JSON file under /json (for example "contact-create.json"). */
+export function useContent<T>(file: string, fallback: T) {
+    const api = useLaravel();
+
+    return useAsyncData(`content:${file}`, () => api<T>(`/json/${file}`).catch(() => fallback), { default: () => fallback });
+}
+
+/** Text from the content JSON without any HTML tags. */
+export function plain(value: unknown): string {
+    return typeof value === 'string' ? value.replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim() : '';
+}
+
 /** A file path from the content JSON ("../assets/x.jpg", "url(../banners/y.png)") as a site address. */
 export function assetUrl(value: unknown): string {
     if (typeof value !== 'string') return '';
