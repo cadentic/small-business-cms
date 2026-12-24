@@ -27,6 +27,18 @@ return [
     /*
     | Daily backups of the data folders (see `php artisan app:backup`).
     */
+    /*
+    | Where builder pages, shared sections, templates, menus, published copies and
+    | page history are kept. It is outside the public web folder, so drafts can
+    | only be read through the API. Point it at a persistent disk in production.
+    */
+    'content_path' => env('CMS_CONTENT_PATH'),
+
+    /*
+    | How many published versions of each page are kept for restoring.
+    */
+    'page_history' => (int) env('CMS_PAGE_HISTORY', 10),
+
     'backup_path' => env('CMS_BACKUP_PATH') ?: null,
     'backup_keep' => (int) (env('CMS_BACKUP_KEEP') ?: 14),
 

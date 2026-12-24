@@ -9,7 +9,7 @@ use Illuminate\Http\Request;
 
 /**
  * JSON API for pages, shared sections and templates.
- * Reads are public (the site renders from them); writes need an admin session.
+ * Visitors only ever get published pages; editors work on a working copy and publish it.
  */
 class PageController extends Controller
 {
@@ -62,24 +62,70 @@ class PageController extends Controller
 
     public function index(Request $request)
     {
-        $pages = $this->builder->pages();
-
-        if (! $this->isAdmin($request)) {
-            $pages = array_values(array_filter($pages, fn ($p) => ($p['status'] ?? 'published') === 'published'));
-        }
-
-        return response()->json($pages);
+        return response()->json($this->isAdmin($request) && ! $request->boolean('live')
+            ? $this->builder->pages()
+            : $this->builder->publishedPages());
     }
 
+    /**
+     * format=raw: the editor's working copy. preview=1: the working copy as it would look
+     * once published. Otherwise the published page, which is all visitors can read.
+     */
     public function show(Request $request, string $template, string $name)
     {
-        // Draft pages are only visible to admins.
-        abort_if(! $this->isAdmin($request) && ($this->builder->readPage($template, $name)['status'] ?? 'published') !== 'published', 404);
+        $editor = $this->isAdmin($request);
 
-        return response()->json(match ($request->query('format')) {
-            'raw' => $this->builder->readPage($template, $name),
-            default => $this->builder->resolvedPage($template, $name),
-        });
+        if ($request->query('format') === 'raw') {
+            abort_unless($editor, 404);
+
+            return response()->json($this->builder->readPage($template, $name) + ['revision' => 0, 'status' => $this->builder->statusOf($template, $name)]);
+        }
+
+        if ($editor && $request->boolean('preview')) {
+            return response()->json($this->builder->resolvedPage($template, $name) + ['status' => $this->builder->statusOf($template, $name)]);
+        }
+
+        return response()->json($this->builder->livePage($template, $name));
+    }
+
+    /* publishing and history */
+
+    public function publish(string $template, string $name)
+    {
+        return response()->json($this->builder->publish($template, $name, Access::account()['email'] ?? null));
+    }
+
+    public function unpublish(string $template, string $name)
+    {
+        $this->builder->unpublish($template, $name);
+
+        return response()->json(['status' => 'draft']);
+    }
+
+    public function history(string $template, string $name)
+    {
+        return response()->json($this->builder->history($template, $name));
+    }
+
+    public function restore(Request $request, string $template, string $name, string $version)
+    {
+        $this->builder->expectRevision($request->input('revision'));
+
+        return response()->json($this->builder->restore($template, $name, $version));
+    }
+
+    public function discard(Request $request, string $template, string $name)
+    {
+        $this->builder->expectRevision($request->input('revision'));
+
+        return response()->json($this->builder->discard($template, $name));
+    }
+
+    public function publishUsing(string $section)
+    {
+        $this->builder->librarySection($section);
+
+        return response()->json($this->builder->publishUsing($section, Access::account()['email'] ?? null));
     }
 
     public function store(Request $request, string $template)
@@ -94,9 +140,9 @@ class PageController extends Controller
 
     public function update(Request $request, string $template, string $name)
     {
+        $this->builder->expectRevision($request->input('revision'));
         $data = $request->validate([
             'title' => ['sometimes', 'string', 'max:200'],
-            'status' => ['sometimes', 'in:published,draft'],
             'seo' => ['sometimes', 'array'],
             'sections' => ['sometimes', 'array'],
         ]);
@@ -106,6 +152,7 @@ class PageController extends Controller
 
     public function reorder(Request $request, string $template, string $name)
     {
+        $this->builder->expectRevision($request->input('revision'));
         $data = $request->validate(['order' => ['required', 'array'], 'order.*' => ['string']]);
 
         return response()->json($this->builder->reorder($template, $name, $data['order']));
@@ -115,6 +162,7 @@ class PageController extends Controller
 
     public function addSection(Request $request, string $template, string $name)
     {
+        $this->builder->expectRevision($request->input('revision'));
         $data = $request->validate([
             'type' => ['required_without_all:ref,copy_of', 'string'],
             'props' => ['nullable', 'array'],
@@ -129,25 +177,30 @@ class PageController extends Controller
 
     public function updateSection(Request $request, string $template, string $name, string $uid)
     {
+        $this->builder->expectRevision($request->input('revision'));
         $data = $request->validate(['props' => ['present', 'array']]);
 
         return response()->json($this->builder->updateSection($template, $name, $uid, $data['props']));
     }
 
-    public function detachSection(string $template, string $name, string $uid)
+    public function detachSection(Request $request, string $template, string $name, string $uid)
     {
+        $this->builder->expectRevision($request->input('revision'));
+
         return response()->json($this->builder->detachSection($template, $name, $uid));
     }
 
     public function shareSection(Request $request, string $template, string $name, string $uid)
     {
+        $this->builder->expectRevision($request->input('revision'));
         $data = $request->validate(['name' => ['required', 'string', 'max:120']]);
 
         return response()->json($this->builder->shareSection($template, $name, $uid, $data['name']), 201);
     }
 
-    public function removeSection(string $template, string $name, string $uid)
+    public function removeSection(Request $request, string $template, string $name, string $uid)
     {
+        $this->builder->expectRevision($request->input('revision'));
         $this->builder->removeSection($template, $name, $uid);
 
         return response()->noContent();
@@ -178,7 +231,13 @@ class PageController extends Controller
             'props' => ['sometimes', 'array'],
         ]);
 
-        return response()->json($this->builder->updateLibrarySection($section, $data));
+        $saved = $this->builder->updateLibrarySection($section, $data);
+
+        // The change shows on the site once each page using it is published again.
+        return response()->json($saved + ['pages' => array_map(
+            fn ($p) => $p + ['status' => $this->builder->statusOf($p['template'], $p['name'])],
+            $this->builder->pagesUsing($section),
+        )]);
     }
 
     public function usage(string $section)

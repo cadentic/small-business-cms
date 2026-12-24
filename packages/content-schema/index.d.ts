@@ -36,22 +36,43 @@ export interface PageSeo {
     faq?: FaqEntry[];
 }
 
+/** draft: never published; published: the live copy matches; changed: published, with edits not yet live. */
+export type PageStatus = 'published' | 'draft' | 'changed';
+
 export interface Page<S = PageSection> {
     template: Name;
     name: Name;
     title: string;
-    status?: 'published' | 'draft';
+    status?: PageStatus;
     seo?: PageSeo;
     sections: S[];
+    /** Raised on every save of the working copy; a save naming an older one is refused. */
+    revision?: number;
     updated_at?: string;
+    updated_by?: string | null;
+    published_at?: string;
+    published_by?: string | null;
 }
 
 export interface PageSummary {
     template: Name;
     name: Name;
     title: string;
-    status: 'published' | 'draft';
+    status: PageStatus;
+    revision?: number;
     updated_at?: string | null;
+    updated_by?: string | null;
+    published_at?: string | null;
+}
+
+/** One published version of a page, kept for restoring. */
+export interface PageVersion {
+    id: string;
+    title: string;
+    revision: number | null;
+    published_at: string | null;
+    published_by: string | null;
+    sections: number;
 }
 
 export interface SharedSection {

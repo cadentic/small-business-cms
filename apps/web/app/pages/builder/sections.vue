@@ -4,6 +4,7 @@ import type { SharedSection } from '@sbcms/content-schema';
 definePageMeta({ layout: 'builder', permission: 'pages.edit' });
 
 const b = useBuilder();
+const { can } = await useMe();
 const { data: library, refresh } = await useAsyncData('builder:library', () => b.library());
 
 const selected = ref<SharedSection | null>(null);
@@ -16,11 +17,24 @@ async function open(s: SharedSection) {
     selected.value = s;
     draft.value = structuredClone(s.props);
     draftName.value = s.name;
+    waiting.value = [];
     usage.value = await b.usage(s.id).catch(() => []);
 }
 
+// Pages that show this section on the site but don't have the latest version of it yet.
+const waiting = ref<{ template: string; name: string }[]>([]);
+
 async function save() {
-    if (selected.value && (await b.saveShared(selected.value.id, { name: draftName.value, props: draft.value }))) await refresh();
+    if (!selected.value) return;
+    const saved = await b.saveShared(selected.value.id, { name: draftName.value, props: draft.value });
+    if (saved) {
+        waiting.value = (saved.pages ?? []).filter((p) => p.status === 'changed');
+        await refresh();
+    }
+}
+
+async function publishPages() {
+    if (selected.value && (await b.publishUsing(selected.value.id))) waiting.value = [];
 }
 
 async function remove() {
@@ -70,10 +84,16 @@ async function create() {
                     </v-btn-toggle>
                     <FieldEditor v-if="mode === 'fields'" v-model="draft" />
                     <JsonEditor v-else v-model="draft" />
+                    <v-alert v-if="waiting.length" type="info" variant="tonal" density="compact" class="mb-4">
+                        Saved. {{ waiting.length }} published page{{ waiting.length === 1 ? ' shows' : 's show' }} the older version until {{ waiting.length === 1 ? 'it is' : 'they are' }} published again.
+                        <template #append>
+                            <v-btn v-if="can('pages.publish')" size="small" variant="flat" color="primary" @click="publishPages">Publish {{ waiting.length === 1 ? 'it' : 'them' }}</v-btn>
+                        </template>
+                    </v-alert>
                     <div class="d-flex">
                         <v-btn color="error" variant="text" :disabled="usage.length > 0" @click="remove">Delete</v-btn>
                         <v-spacer />
-                        <v-btn color="primary" variant="flat" @click="save">Save everywhere</v-btn>
+                        <v-btn color="primary" variant="flat" @click="save">Save on every page</v-btn>
                     </div>
                 </v-card>
             </v-col>

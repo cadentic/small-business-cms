@@ -100,8 +100,8 @@ FAQ entries or FAQ sections, FAQPage). `sitemap.xml` lists published pages that 
 
 | Data | Folder (under `apps/api`) | Served to browsers? |
 | --- | --- | --- |
-| Pages, shared sections, templates, menus, site settings | `public/json/builder` | Yes, read through the API |
-| Help page content, ticket list and ticket threads, agreement text | `public/json` | Yes |
+| Pages (working copies, published copies, history), shared sections, templates, menus, site settings | `content/builder` (or `CMS_CONTENT_PATH`) | Only published pages, through the API |
+| Help page content and agreement text | `public/json` | Yes |
 | Uploaded images and videos | `public/uploads` (not in git) | Yes |
 | Admin accounts, registrations, signatures, agreement PDFs, enquiries, invoices, products, transactions | `storage/app/private` | No |
 
@@ -110,8 +110,10 @@ FAQ entries or FAQ sections, FAQPage). `sitemap.xml` lists published pages that 
 | File | What it holds |
 | --- | --- |
 | `templates/{template}.json` | The starting list of sections for each kind of page (main, inner, inner2 to inner4, innerblank, innerblank2) |
-| `pages/{template}/{name}.json` | A page: title, status (published or draft), SEO fields and its `sections` list in display order |
-| `sections.json` | Shared sections. A page links one with `{"ref": "footer"}`; editing it changes every page that links it |
+| `pages/{template}/{name}.json` | A page's working copy: title, SEO fields, its `sections` list in display order and a `revision` that rises with each save |
+| `published/{template}/{name}.json` | What visitors see: the working copy as it was published, with shared sections filled in |
+| `history/{template}/{name}/*.json` | The last published versions of each page (`CMS_PAGE_HISTORY`, 10 by default), for restoring |
+| `sections.json` | Shared sections. A page links one with `{"ref": "footer"}`; editing it changes every page that links it once those pages are published again |
 | `menus/{menu}.json` | A menu tree: each item has a label, optional icon, a link (to a builder page or an address) and `children` |
 | `site.json` | Site-wide SEO defaults (name, address, description, share image, organisation, llms.txt summary) |
 

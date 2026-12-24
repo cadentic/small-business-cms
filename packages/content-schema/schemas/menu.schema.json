@@ -2,7 +2,7 @@
     "$schema": "https://json-schema.org/draft/2020-12/schema",
     "$id": "https://small-business-cms/schemas/menu.schema.json",
     "title": "Menu",
-    "description": "public/json/builder/menus/{id}.json. Array order is display order; children nest items (at most 4 levels).",
+    "description": "content/builder/menus/{id}.json. Array order is display order; children nest items (at most 4 levels).",
     "type": "object",
     "required": ["id", "name", "items"],
     "properties": {

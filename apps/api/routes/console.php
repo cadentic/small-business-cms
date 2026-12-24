@@ -293,6 +293,7 @@ Artisan::command('app:builder-import {--force : Replace builder files that alrea
             File::delete($pages->root("pages/{$template}/{$name}.json"));
             $pages->createPage($template, $name);
             $pages->savePage($template, $name, ['sections' => $toSections($pageData, $template)]);
+            $pages->publish($template, $name, 'import');
             $this->line("Page {$template}/{$name}");
         }
     }

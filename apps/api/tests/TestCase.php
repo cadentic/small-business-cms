@@ -20,7 +20,7 @@ abstract class TestCase extends BaseTestCase
         File::ensureDirectoryExists($this->privateRoot.'/app/private');
         File::ensureDirectoryExists($this->privateRoot.'/framework/views');
         $this->app->useStoragePath($this->privateRoot);
-        config(['view.compiled' => $this->privateRoot.'/framework/views', 'cms.data_path' => null]);
+        config(['view.compiled' => $this->privateRoot.'/framework/views', 'cms.data_path' => null, 'cms.content_path' => $this->privateRoot.'/content']);
     }
 
     protected function tearDown(): void
@@ -28,6 +28,12 @@ abstract class TestCase extends BaseTestCase
         File::deleteDirectory($this->privateRoot);
 
         parent::tearDown();
+    }
+
+    /** Copies the content shipped in the repo (pages, sections, templates, menus) into the test's own folder. */
+    protected function useShippedContent(): void
+    {
+        File::copyDirectory(base_path('content'), $this->privateRoot.'/content');
     }
 
     /** A signed-in super admin, as sessions from before roles carried it. */

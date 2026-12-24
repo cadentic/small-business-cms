@@ -46,6 +46,7 @@ async function create() {
                 >
                     <template #append>
                         <v-chip v-if="page.status === 'draft'" size="small" color="warning" class="mr-2">Draft</v-chip>
+                        <v-chip v-else-if="page.status === 'changed'" size="small" color="info" class="mr-2">Changes not published</v-chip>
                         <v-btn :href="pagePath(page.template, page.name) || '/'" target="_blank" icon="mdi-open-in-new" variant="text" size="small" @click.stop />
                     </template>
                 </v-list-item>

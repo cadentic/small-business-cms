@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 import { checkMenu, checkPage, checkSections, isSafeHref, pageFromPath, pagePath, sectionText } from '../index.js';
 
-const builder = fileURLToPath(new URL('../../../apps/api/public/json/builder/', import.meta.url));
+const builder = fileURLToPath(new URL('../../../apps/api/content/builder/', import.meta.url));
 const read = (path) => JSON.parse(readFileSync(path, 'utf8'));
 
 test('every page in the repository is valid', () => {

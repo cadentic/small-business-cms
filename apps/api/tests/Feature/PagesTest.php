@@ -42,6 +42,8 @@ class PagesTest extends TestCase
 
     public function test_builder_content_is_served_as_json(): void
     {
+        $this->useShippedContent();
+
         $this->getJson('/api/builder/pages')->assertOk()->assertJsonStructure([['template', 'name', 'title']]);
         $this->getJson('/api/builder/pages/main/client_main_content')->assertOk()->assertJsonStructure(['sections']);
         $this->getJson('/api/builder/menus/main')->assertOk()->assertJsonStructure(['items']);

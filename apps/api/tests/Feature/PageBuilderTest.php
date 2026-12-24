@@ -32,7 +32,7 @@ class PageBuilderTest extends TestCase
 
     private function page(string $name = 'about'): array
     {
-        return $this->getJson("/api/builder/pages/inner/{$name}?format=raw")->assertOk()->json();
+        return $this->asAdmin()->getJson("/api/builder/pages/inner/{$name}?format=raw")->assertOk()->json();
     }
 
     public function test_new_page_starts_from_its_template(): void
@@ -86,11 +86,25 @@ class PageBuilderTest extends TestCase
         $this->asAdmin()->postJson('/api/builder/pages/inner', ['name' => 'about'])->assertCreated();
         $this->asAdmin()->postJson('/api/builder/pages/inner', ['name' => 'services'])->assertCreated();
 
-        $this->asAdmin()->putJson('/api/builder/sections/footer', ['props' => ['copyright' => '2027 Cadentic']])->assertOk();
+        foreach (['about', 'services'] as $name) {
+            $this->asAdmin()->postJson("/api/builder/pages/inner/{$name}/publish")->assertOk();
+        }
+
+        $this->asAdmin()->putJson('/api/builder/sections/footer', ['props' => ['copyright' => '2027 Cadentic']])
+            ->assertOk()
+            ->assertJsonPath('pages.0.status', 'changed');
 
         foreach (['about', 'services'] as $name) {
-            $resolved = $this->getJson("/api/builder/pages/inner/{$name}")->json();
-            $this->assertSame('2027 Cadentic', $resolved['sections'][2]['props']['copyright']);
+            // Editors see the change at once; visitors only once it is published.
+            $this->assertSame('2027 Cadentic', $this->asAdmin()->getJson("/api/builder/pages/inner/{$name}?preview=1")->json('sections.2.props.copyright'));
+            $this->flushSession();
+            $this->assertSame('2026 Cadentic', $this->getJson("/api/builder/pages/inner/{$name}")->json('sections.2.props.copyright'));
+        }
+
+        $this->asAdmin()->postJson('/api/builder/sections/footer/publish')->assertOk()->assertJsonCount(2);
+        $this->flushSession();
+        foreach (['about', 'services'] as $name) {
+            $this->assertSame('2027 Cadentic', $this->getJson("/api/builder/pages/inner/{$name}")->json('sections.2.props.copyright'));
         }
 
         $this->getJson('/api/builder/sections/footer/usage')->assertJsonCount(2);
@@ -176,13 +190,18 @@ class PageBuilderTest extends TestCase
 
     public function test_draft_pages_are_hidden_from_visitors(): void
     {
-        $this->asAdmin()->postJson('/api/builder/pages/inner', ['name' => 'about'])->assertCreated();
-        $this->asAdmin()->putJson('/api/builder/pages/inner/about', ['status' => 'draft'])->assertOk();
+        // A new page is a draft until it is published.
+        $this->asAdmin()->postJson('/api/builder/pages/inner', ['name' => 'about'])->assertCreated()->assertJsonPath('status', 'draft');
 
         $this->flushSession();
         $this->getJson('/api/builder/pages/inner/about')->assertNotFound();
+        $this->getJson('/api/builder/pages/inner/about?format=raw')->assertNotFound();
+        $this->getJson('/api/builder/pages/inner/about?preview=1')->assertNotFound();
         $this->getJson('/api/builder/pages')->assertJsonCount(0);
-        $this->asAdmin()->getJson('/api/builder/pages/inner/about')->assertOk();
+        $this->asAdmin()->getJson('/api/builder/pages/inner/about?preview=1')->assertOk()->assertJsonPath('status', 'draft');
+
+        // Builder files are kept outside the public web folder.
+        $this->assertFileDoesNotExist(public_path('json/builder/pages/inner/about.json'));
     }
 
     public function test_writes_need_an_admin(): void
@@ -230,7 +249,7 @@ class PageBuilderTest extends TestCase
         $builder = app(PageBuilder::class);
         $builder->saveTemplate('main', ['sections' => []]);
         $builder->importLegacy('main', 'home');
-        $this->assertSame(['header', 'crt', 'banner'], array_column($this->getJson('/api/builder/pages/main/home?format=raw')->json('sections'), 'key'));
+        $this->assertSame(['header', 'crt', 'banner'], array_column($this->asAdmin()->getJson('/api/builder/pages/main/home?format=raw')->json('sections'), 'key'));
     }
 
     public function test_the_import_command_reads_an_old_public_folder(): void

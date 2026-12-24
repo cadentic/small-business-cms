@@ -30,8 +30,9 @@ abstract class Controller
             abort(422, 'Only image and video uploads are allowed.');
         }
 
-        $base = Str::slug(pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME), '_') ?: Str::random(12);
-        $name = $base.'.'.$extension;
+        // A short hash keeps an upload from replacing an older file with the same name.
+        $base = Str::limit(Str::slug(pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME), '_'), 60, '') ?: 'file';
+        $name = $base.'-'.substr(hash_file('sha256', $file->getRealPath()), 0, 8).'.'.$extension;
 
         $dir = public_path(trim($publicDir, '/'));
         File::ensureDirectoryExists($dir);

@@ -76,7 +76,7 @@ const dashboard = {
 function route(path: string, role: string | null): unknown | undefined {
     if (path === '/api/builder/me') {
         const permissions: Record<string, string[]> = {
-            admin: ['dashboard.view', 'pages.edit', 'tickets.view', 'tickets.reply', 'enquiries.view', 'registrations.view', 'invoices.view', 'transactions.view', 'users.manage'],
+            admin: ['dashboard.view', 'pages.edit', 'pages.publish', 'tickets.view', 'tickets.reply', 'enquiries.view', 'registrations.view', 'invoices.view', 'transactions.view', 'users.manage'],
             editor: ['dashboard.view', 'pages.edit'],
             employee: ['own.account', 'own.invoices', 'own.tickets'],
         };
@@ -122,6 +122,7 @@ function route(path: string, role: string | null): unknown | undefined {
             ? { employee: [], business: [{ id: 1, kind: 'business', name: 'Bina Rao', email: 'bina@example.com', date: '24 Dec 2026', status: 'pending' }] }
             : undefined;
     }
+    if (path === '/api/builder/sections') return role === 'admin' ? [{ id: 'footer', name: 'Footer', type: 'footer', props: {} }] : [];
     if (path === '/api/builder/site') return site;
     if (path === '/api/builder/menus/toolbar') return menu;
     if (path === '/api/builder/pages') {
@@ -142,7 +143,12 @@ export async function startLaravelStub(): Promise<{ url: string; close: () => Pr
         const url = new URL(req.url ?? '/', 'http://stub');
         // Forms post to Laravel at the same address as the Nuxt screen.
         const role = /(?:^|;\s*)stub_role=(\w+)/.exec(req.headers.cookie ?? '')?.[1] ?? null;
-        const body = req.method === 'POST' ? { posted: url.pathname } : route(url.pathname, role);
+        let body = req.method === 'POST' ? { posted: url.pathname } : route(url.pathname, role);
+        // Signed-in editors get the working copy (format=raw) or a preview of it; everyone else the published page.
+        if (body && url.pathname === '/api/builder/pages/inner/about' && role === 'admin') {
+            if (url.searchParams.get('format') === 'raw') body = { ...(body as object), status: 'changed', revision: 3, updated_by: 'editor@example.com', updated_at: '2026-12-24T12:00:00Z' };
+            if (url.searchParams.get('preview') === '1') body = { ...(body as object), title: 'About us, edited' };
+        }
         res.statusCode = body === undefined ? 404 : 200;
         res.setHeader('Content-Type', 'application/json');
         res.end(JSON.stringify(body ?? { message: 'Not found' }));

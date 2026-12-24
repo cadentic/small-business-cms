@@ -10,7 +10,7 @@ interface Registration {
 }
 
 const api = useLaravel();
-const { can } = useMe();
+const { can } = await useMe();
 const { message } = useBuilder();
 const { data, refresh } = await useAsyncData('builder:registrations', () => api<{ employee: Registration[]; business: Registration[] }>('/api/builder/registrations').catch(() => ({ employee: [], business: [] })));
 

@@ -2,16 +2,25 @@
 
 namespace App\Builder;
 
+use App\Access\Access;
 use App\Support\JsonStore;
+use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Pages, reusable sections and templates, kept as JSON files in public/json/builder.
+ * Pages, reusable sections and templates, kept as JSON files in the content folder
+ * (config cms.content_path, default content/builder), outside the public web folder.
  *
  * A page's "sections" array is its order on screen. A section either holds its own
  * content ({uid, type, key?, props}) or links to a shared library section ({uid, ref}).
+ *
+ * Editors change a working copy (pages/...). Publishing freezes it, with shared
+ * sections filled in, into published/... which is all visitors ever see, and keeps
+ * a copy in history/... for restoring. Each save of the working copy raises its
+ * "revision"; a save that names an older revision is refused, so one editor can't
+ * silently overwrite another's changes.
  */
 class PageBuilder
 {
@@ -19,9 +28,22 @@ class PageBuilder
 
     public const TYPE = '/^[A-Za-z0-9._-]{1,100}$/';
 
+    /** The revision the next page save must match, set from the editor's request. */
+    private ?int $expectedRevision = null;
+
     public function root(string $path = ''): string
     {
-        return public_path('json/builder'.($path === '' ? '' : '/'.ltrim($path, '/')));
+        $base = rtrim((string) (config('cms.content_path') ?: base_path('content')), '/').'/builder';
+
+        return $base.($path === '' ? '' : '/'.ltrim($path, '/'));
+    }
+
+    /** The next page save must find this revision on disk, or it is refused as stale. */
+    public function expectRevision(mixed $revision): static
+    {
+        $this->expectedRevision = $revision === null || $revision === '' ? null : (int) $revision;
+
+        return $this;
     }
 
     /* ---------------------------------------------------------------- templates */
@@ -142,21 +164,221 @@ class PageBuilder
 
     /* ---------------------------------------------------------------- pages */
 
+    /**
+     * Every page with its status: draft (never published), published (the live copy
+     * matches), or changed (published, with edits or shared-section changes not yet live).
+     */
     public function pages(): array
     {
         return collect(File::glob($this->root('pages/*/*.json')))
             ->map(function ($file) {
-                $page = $this->read($file);
+                $template = basename(dirname($file));
+                $name = basename($file, '.json');
+                $page = $this->read($file) ?? [];
+                $live = $this->published($template, $name);
 
                 return [
-                    'template' => basename(dirname($file)),
-                    'name' => basename($file, '.json'),
+                    'template' => $template,
+                    'name' => $name,
                     'title' => $page['title'] ?? '',
-                    'status' => $page['status'] ?? 'published',
+                    'status' => $this->statusOf($template, $name, $live),
+                    'revision' => (int) ($page['revision'] ?? 0),
                     'updated_at' => $page['updated_at'] ?? null,
+                    'updated_by' => $page['updated_by'] ?? null,
+                    'published_at' => $live['published_at'] ?? null,
                 ];
             })
             ->values()->all();
+    }
+
+    /** Pages visitors can see, with the title they see. */
+    public function publishedPages(): array
+    {
+        return collect($this->pages())
+            ->filter(fn ($p) => $p['status'] !== 'draft')
+            ->map(function ($p) {
+                $live = $this->published($p['template'], $p['name']);
+
+                return ['template' => $p['template'], 'name' => $p['name'], 'title' => $live['title'] ?? $p['title'], 'status' => 'published', 'updated_at' => $live['published_at'] ?? null];
+            })
+            ->values()->all();
+    }
+
+    public function statusOf(string $template, string $name, ?array $live = null): string
+    {
+        $live ??= $this->published($template, $name);
+        if (! $live) {
+            return 'draft';
+        }
+
+        return hash_equals((string) ($live['hash'] ?? ''), $this->contentHash($this->resolvedPage($template, $name))) ? 'published' : 'changed';
+    }
+
+    /**
+     * The live copy of a page, or null if it isn't published. Pages saved before
+     * publishing existed carry status "published" and are published on first read.
+     */
+    public function published(string $template, string $name): ?array
+    {
+        $path = $this->publishedPath($template, $name);
+        $live = $this->read($path);
+        if ($live !== null) {
+            return $live;
+        }
+
+        $page = $this->exists($template, $name) ? $this->readPage($template, $name) : null;
+        if ($page && array_key_exists('status', $page)) {
+            $legacy = $page['status'];
+            unset($page['status']);
+            JsonStore::writePretty($this->pagePath($template, $name), $page);
+
+            return $legacy === 'published' ? $this->publish($template, $name, 'migration') : null;
+        }
+
+        return null;
+    }
+
+    /** What visitors see: the published copy without the editor's source. */
+    public function livePage(string $template, string $name): array
+    {
+        $live = $this->published($template, $name);
+        abort_if($live === null, 404, 'Page not found.');
+
+        return collect($live)->except(['source', 'hash'])->all() + ['status' => 'published'];
+    }
+
+    /** Makes the working copy live, with shared sections frozen as they are now, and keeps it in history. */
+    public function publish(string $template, string $name, ?string $by = null): array
+    {
+        $page = $this->readPage($template, $name);
+        $resolved = $this->resolvedPage($template, $name);
+        $now = now();
+
+        $live = [
+            'template' => $template,
+            'name' => $name,
+            'title' => $resolved['title'] ?? '',
+            'seo' => $resolved['seo'] ?? [],
+            'sections' => $resolved['sections'],
+            'revision' => (int) ($page['revision'] ?? 0),
+            'published_at' => $now->toIso8601String(),
+            'published_by' => $by,
+            'hash' => $this->contentHash($resolved),
+            'source' => collect($page)->except(['status'])->all(),
+        ];
+
+        JsonStore::writePretty($this->publishedPath($template, $name), $live);
+
+        $dir = $this->root("history/{$template}/{$name}");
+        JsonStore::writePretty($dir.'/'.$now->format('Ymd-His-u').'.json', $live);
+        foreach (array_slice($this->historyFiles($template, $name), max(1, (int) config('cms.page_history', 10))) as $old) {
+            File::delete($old);
+        }
+
+        return $this->livePage($template, $name);
+    }
+
+    /** Takes the page off the site. Its working copy and history stay. */
+    public function unpublish(string $template, string $name): void
+    {
+        $this->readPage($template, $name);
+        $this->published($template, $name);
+        File::delete($this->publishedPath($template, $name));
+    }
+
+    /** Published versions, newest first. */
+    public function history(string $template, string $name): array
+    {
+        $this->readPage($template, $name);
+
+        return collect($this->historyFiles($template, $name))->map(function ($file) {
+            $v = $this->read($file) ?? [];
+
+            return [
+                'id' => basename($file, '.json'),
+                'title' => $v['title'] ?? '',
+                'revision' => $v['revision'] ?? null,
+                'published_at' => $v['published_at'] ?? null,
+                'published_by' => $v['published_by'] ?? null,
+                'sections' => count($v['sections'] ?? []),
+            ];
+        })->all();
+    }
+
+    /** Puts an older published version back into the working copy, for checking and publishing again. */
+    public function restore(string $template, string $name, string $version): array
+    {
+        abort_unless(preg_match('/^[0-9]{8}-[0-9]{6}-[0-9]{6}$/', $version), 404);
+        $old = $this->read($this->root("history/{$template}/{$name}/{$version}.json"));
+        abort_if($old === null || ! is_array($old['source'] ?? null), 404, 'Version not found.');
+
+        return $this->putBack($template, $name, $old['source']);
+    }
+
+    /** Throws away unpublished edits: the working copy goes back to the live one. */
+    public function discard(string $template, string $name): array
+    {
+        $live = $this->published($template, $name);
+        abort_if($live === null || ! is_array($live['source'] ?? null), 422, 'This page has never been published, so there is nothing to go back to.');
+
+        return $this->putBack($template, $name, $live['source']);
+    }
+
+    /** Pages that show a shared section on the site (published or with changes waiting). */
+    public function publishUsing(string $sectionId, ?string $by = null): array
+    {
+        $done = [];
+        foreach ($this->pagesUsing($sectionId) as $p) {
+            if ($this->statusOf($p['template'], $p['name']) === 'changed') {
+                $this->publish($p['template'], $p['name'], $by);
+                $done[] = $p;
+            }
+        }
+
+        return $done;
+    }
+
+    private function putBack(string $template, string $name, array $source): array
+    {
+        $page = $this->readPage($template, $name);
+        $library = collect($this->library())->pluck('id');
+
+        // A shared section deleted since then comes back as this page's own copy of what was published.
+        $live = collect($this->read($this->publishedPath($template, $name))['sections'] ?? [])->keyBy('uid');
+        $sections = collect($source['sections'] ?? [])->map(function ($s) use ($library, $live) {
+            if (isset($s['ref']) && ! $library->contains($s['ref'])) {
+                $frozen = $live->get($s['uid']);
+
+                return array_filter(['uid' => $s['uid'], 'key' => $s['key'] ?? null, 'type' => $frozen['type'] ?? 'text', 'props' => $frozen['props'] ?? []], fn ($v) => $v !== null);
+            }
+
+            return $s;
+        })->all();
+
+        return $this->writePage(['title' => $source['title'] ?? $page['title'], 'seo' => $source['seo'] ?? [], 'sections' => $sections] + $page);
+    }
+
+    private function contentHash(array $resolved): string
+    {
+        $sections = collect($resolved['sections'] ?? [])->map(fn ($s) => collect($s)->only(['uid', 'key', 'type', 'props'])->all())->all();
+
+        return sha1(json_encode([$resolved['title'] ?? '', $this->normaliseSeo($resolved['seo'] ?? []), $sections]));
+    }
+
+    private function historyFiles(string $template, string $name): array
+    {
+        $files = File::glob($this->root("history/{$template}/{$name}/*.json"));
+        rsort($files);
+
+        return $files;
+    }
+
+    private function publishedPath(string $template, string $name): string
+    {
+        $this->assertName($template, 'template');
+        $this->assertName($name, 'page');
+
+        return $this->root("published/{$template}/{$name}.json");
     }
 
     public function exists(string $template, string $name): bool
@@ -211,7 +433,6 @@ class PageBuilder
             'template' => $template,
             'name' => $name,
             'title' => $title ?? Str::headline($name),
-            'status' => 'published',
             'seo' => [],
             'sections' => collect($tpl['sections'])->map(fn ($s) => ['uid' => $this->uid()] + collect($s)->except('uid')->all())->all(),
         ];
@@ -226,10 +447,6 @@ class PageBuilder
 
         if (array_key_exists('seo', $changes)) {
             $page['seo'] = (array) $changes['seo'];
-        }
-
-        if (array_key_exists('status', $changes)) {
-            $page['status'] = $changes['status'];
         }
 
         if (array_key_exists('sections', $changes)) {
@@ -485,14 +702,32 @@ class PageBuilder
     {
         $this->assertName($page['template'], 'template');
         $this->assertName($page['name'], 'page');
+        // A page saved before publishing existed keeps its live state.
+        if ($this->exists($page['template'], $page['name'])) {
+            $this->published($page['template'], $page['name']);
+        }
+
         $page['sections'] = $this->normaliseSections($page['sections']);
-        $page['status'] = in_array($page['status'] ?? 'published', ['published', 'draft'], true) ? ($page['status'] ?? 'published') : 'published';
         $page['seo'] = $this->normaliseSeo($page['seo'] ?? []);
-        $page['updated_at'] = now()->toIso8601String();
+        unset($page['status']);
+        $expected = $this->expectedRevision;
+        $this->expectedRevision = null;
 
-        JsonStore::writePretty($this->pagePath($page['template'], $page['name']), $page);
+        $page = JsonStore::update($this->pagePath($page['template'], $page['name']), function (array $onDisk) use ($page, $expected) {
+            $current = (int) ($onDisk['revision'] ?? 0);
 
-        return $page;
+            if ($expected !== null && $expected !== $current) {
+                throw new HttpResponseException(response()->json([
+                    'message' => 'Someone else saved this page after you opened it. Reload the page to see their changes, then make yours again.',
+                    'revision' => $current,
+                    'updated_by' => $onDisk['updated_by'] ?? null,
+                ], 409));
+            }
+
+            return ['revision' => $current + 1, 'updated_at' => now()->toIso8601String(), 'updated_by' => Access::account()['email'] ?? null] + $page;
+        }, [], true);
+
+        return $page + ['status' => $this->statusOf($page['template'], $page['name'])];
     }
 
     private function writeLibrary(array $library): void

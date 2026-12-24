@@ -37,3 +37,7 @@ Thumbs.db
 
 # Files uploaded in the page builder
 /public/uploads/
+
+# Published copies and page history are written while the site runs.
+/content/builder/published
+/content/builder/history

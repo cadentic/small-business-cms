@@ -230,6 +230,21 @@ describe('other screens', () => {
         expect(await $fetch('/sendemail', { method: 'POST', body: {} })).toEqual({ posted: '/sendemail' });
     });
 
+    it('shows the page editor with its publishing state', async () => {
+        const html = await $fetch<string>('/builder/pages/inner/about', { headers: { cookie: 'stub_role=admin' } });
+        expect(html).toContain('Changes not published yet');
+        expect(html).toContain('Publish');
+        expect(html).toContain('Discard changes');
+        expect(html).toContain('Last saved by editor@example.com');
+    });
+
+    it('shows unpublished changes only in a preview', async () => {
+        expect(await $fetch<string>('/client_inner/about', { headers: { cookie: 'stub_role=admin' } })).not.toContain('About us, edited');
+        const preview = await $fetch<string>('/client_inner/about?preview=1', { headers: { cookie: 'stub_role=admin' } });
+        expect(preview).toContain('About us, edited');
+        expect(preview).toMatch(/<meta name="robots" content="noindex, nofollow"/);
+    });
+
     it('lists sign-ups waiting for approval', async () => {
         const html = await $fetch<string>('/builder/registrations', { headers: { cookie: 'stub_role=admin' } });
         expect(html).toContain('Registrations');

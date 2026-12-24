@@ -32,8 +32,8 @@ class UploadTest extends TestCase
     {
         $name = $this->controller()->store(UploadedFile::fake()->image('My Photo (1).png'), 'banners/test-uploads');
 
-        $this->assertSame('my_photo_1.png', $name);
-        $this->assertFileExists(public_path('banners/test-uploads/my_photo_1.png'));
+        $this->assertMatchesRegularExpression('/^my_photo_1-[0-9a-f]{8}\.png$/', $name);
+        $this->assertFileExists(public_path('banners/test-uploads/'.$name));
     }
 
     public function test_php_files_are_refused(): void

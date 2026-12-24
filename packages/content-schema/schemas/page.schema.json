@@ -2,14 +2,16 @@
     "$schema": "https://json-schema.org/draft/2020-12/schema",
     "$id": "https://small-business-cms/schemas/page.schema.json",
     "title": "Page",
-    "description": "public/json/builder/pages/{template}/{name}.json. The sections list is the order on screen.",
+    "description": "content/builder/pages/{template}/{name}.json, the working copy. The sections list is the order on screen. Published copies are in content/builder/published.",
     "type": "object",
     "required": ["template", "name", "title", "sections"],
     "properties": {
         "template": { "$ref": "#/$defs/name" },
         "name": { "$ref": "#/$defs/name" },
         "title": { "type": "string", "maxLength": 200 },
-        "status": { "enum": ["published", "draft"] },
+        "status": { "enum": ["published", "draft"], "description": "Only in page files from before publishing existed." },
+        "revision": { "type": "integer", "minimum": 0 },
+        "updated_by": { "type": ["string", "null"] },
         "seo": { "$ref": "#/$defs/seo" },
         "sections": { "type": "array", "items": { "$ref": "#/$defs/section" } },
         "updated_at": { "type": "string" }

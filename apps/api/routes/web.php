@@ -26,6 +26,7 @@ Route::pattern('template', '[A-Za-z0-9_-]{1,80}');
 Route::pattern('name', '[A-Za-z0-9_-]{1,80}');
 Route::pattern('uid', '[A-Za-z0-9_-]{1,80}');
 Route::pattern('section', '[A-Za-z0-9_-]{1,80}');
+Route::pattern('version', '[0-9]{8}-[0-9]{6}-[0-9]{6}');
 Route::pattern('menu', '[A-Za-z0-9_-]{1,80}');
 
 /*
@@ -139,6 +140,15 @@ Route::prefix('api/builder')->group(function () {
                 Route::post('pages/{template}/{name}/sections/{uid}/detach', 'detachSection');
                 Route::post('pages/{template}/{name}/sections/{uid}/share', 'shareSection');
                 Route::delete('pages/{template}/{name}/sections/{uid}', 'removeSection');
+                Route::get('pages/{template}/{name}/history', 'history');
+                Route::post('pages/{template}/{name}/discard', 'discard');
+                Route::post('pages/{template}/{name}/restore/{version}', 'restore');
+            });
+
+            Route::middleware('can:pages.publish')->group(function () {
+                Route::post('pages/{template}/{name}/publish', 'publish');
+                Route::post('pages/{template}/{name}/unpublish', 'unpublish');
+                Route::post('sections/{section}/publish', 'publishUsing');
             });
         });
 

@@ -2,7 +2,7 @@
     "$schema": "https://json-schema.org/draft/2020-12/schema",
     "$id": "https://small-business-cms/schemas/template.schema.json",
     "title": "Page template",
-    "description": "public/json/builder/templates/{id}.json. New pages copy this section list.",
+    "description": "content/builder/templates/{id}.json. New pages copy this section list.",
     "type": "object",
     "required": ["id", "name", "sections"],
     "properties": {

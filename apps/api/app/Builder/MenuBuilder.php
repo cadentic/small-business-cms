@@ -8,7 +8,7 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Menus kept as JSON trees in public/json/builder/menus.
+ * Menus kept as JSON trees in the content folder (content/builder/menus).
  *
  * Each item: {uid, label, icon?, link: {type: "page", template, name} | {type: "url", url}, children: [...]}.
  * Array order is display order; children nest items under their parent.
@@ -32,7 +32,7 @@ class MenuBuilder
 
     public function root(string $path = ''): string
     {
-        return public_path('json/builder/menus'.($path === '' ? '' : '/'.$path));
+        return app(PageBuilder::class)->root('menus'.($path === '' ? '' : '/'.$path));
     }
 
     public function menus(): array

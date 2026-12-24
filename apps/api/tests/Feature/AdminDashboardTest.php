@@ -22,6 +22,7 @@ class AdminDashboardTest extends TestCase
         JsonStore::write(JsonStore::privatePath('enquiry.json'), [['name' => 'N', 'email' => 'n@example.com', 'message' => 'Hi', 'date' => '2026-12-24 10:00:00']]);
         JsonStore::write(JsonStore::privatePath('products.json'), [['id' => 'p1', 'name' => 'Chair', 'unit_price' => 100, 'gst_rate' => 18]]);
 
+        $this->useShippedContent();
         $response = $this->asAdmin()->getJson('/api/builder/dashboard')->assertOk();
 
         $response->assertJsonPath('counts.registrations', 2)
@@ -57,10 +58,14 @@ class AdminDashboardTest extends TestCase
 
         $this->asAdmin()->post('/api/builder/media', ['file' => UploadedFile::fake()->image('Team Photo.png')], ['Accept' => 'application/json'])
             ->assertCreated()
-            ->assertJsonPath('url', '/uploads/team_photo.png');
+            ->assertJsonPath('url', fn ($url) => (bool) preg_match('#^/uploads/team_photo-[0-9a-f]{8}\.png$#', $url));
 
-        $this->assertFileExists($public.'/uploads/team_photo.png');
-        $this->asAdmin()->getJson('/api/builder/media')->assertJsonPath('0.name', 'team_photo.png');
+        $name = basename($this->asAdmin()->getJson('/api/builder/media')->json('0.url'));
+        $this->assertFileExists($public.'/uploads/'.$name);
+
+        // A different file with the same name gets its own name, so pages using the first keep it.
+        $this->asAdmin()->post('/api/builder/media', ['file' => UploadedFile::fake()->image('Team Photo.png', 20, 20)], ['Accept' => 'application/json'])->assertCreated();
+        $this->assertCount(2, File::files($public.'/uploads'));
     }
 
     public function test_scripts_and_svg_cannot_be_uploaded(): void

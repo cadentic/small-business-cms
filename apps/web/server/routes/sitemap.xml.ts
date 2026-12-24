@@ -14,7 +14,7 @@ export default defineEventHandler(async (event) => {
         const path = pagePath(summary.template, summary.name);
         if (!path) continue;
 
-        const page = await fromLaravel<Page>(`/api/builder/pages/${summary.template}/${summary.name}?format=raw`, event);
+        const page = await fromLaravel<Page>(`/api/builder/pages/${summary.template}/${summary.name}`, event);
         if (page.seo?.noindex) continue;
 
         const loc = page.seo?.canonical?.startsWith('http') ? page.seo.canonical : site.url + (page.seo?.canonical || path);
