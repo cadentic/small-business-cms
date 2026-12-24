@@ -1,0 +1,40 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://small-business-cms/schemas/menu.schema.json",
+    "title": "Menu",
+    "description": "public/json/builder/menus/{id}.json. Array order is display order; children nest items (at most 4 levels).",
+    "type": "object",
+    "required": ["id", "name", "items"],
+    "properties": {
+        "id": { "type": "string", "pattern": "^[A-Za-z0-9_-]{1,80}$" },
+        "name": { "type": "string" },
+        "items": { "type": "array", "items": { "$ref": "#/$defs/item" } },
+        "updated_at": { "type": "string" }
+    },
+    "$defs": {
+        "item": {
+            "type": "object",
+            "required": ["uid", "label", "link", "children"],
+            "properties": {
+                "uid": { "type": "string", "pattern": "^[A-Za-z0-9_-]{1,40}$" },
+                "label": { "type": "string", "minLength": 1, "maxLength": 120 },
+                "icon": { "type": "string", "pattern": "^[a-z0-9-]{1,60}$" },
+                "link": {
+                    "oneOf": [
+                        {
+                            "type": "object",
+                            "required": ["type", "template", "name"],
+                            "properties": { "type": { "const": "page" }, "template": { "type": "string" }, "name": { "type": "string" } }
+                        },
+                        {
+                            "type": "object",
+                            "required": ["type", "url"],
+                            "properties": { "type": { "const": "url" }, "url": { "type": "string" } }
+                        }
+                    ]
+                },
+                "children": { "type": "array", "items": { "$ref": "#/$defs/item" } }
+            }
+        }
+    }
+}

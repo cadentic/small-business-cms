@@ -1,0 +1,24 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://small-business-cms/schemas/site.schema.json",
+    "title": "Site settings",
+    "description": "public/json/builder/site.json. Site-wide SEO defaults, Open Graph, organisation details and the llms.txt summary.",
+    "type": "object",
+    "properties": {
+        "name": { "type": "string" },
+        "url": { "type": "string" },
+        "description": { "type": "string" },
+        "image": { "type": ["string", "null"] },
+        "locale": { "type": "string", "pattern": "^[a-z]{2}_[A-Z]{2}$" },
+        "twitter": { "type": ["string", "null"] },
+        "organization": {
+            "type": "object",
+            "properties": {
+                "name": { "type": "string" },
+                "logo": { "type": ["string", "null"] },
+                "same_as": { "type": "array", "items": { "type": "string" } }
+            }
+        },
+        "llms": { "type": "object", "properties": { "summary": { "type": "string" } } }
+    }
+}

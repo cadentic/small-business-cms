@@ -1,0 +1,1 @@
+import{n}from"./app-DWgJIpM3.js";const r={name:"MyTeam.vue"};var t=function(){var e=this,a=e._self._c;return a("v-container",{staticClass:"px-0 py-2",attrs:{id:"dashboard-page","grid-list-xl":""}},[a("v-layout",[a("v-flex",[a("h3",[e._v("MyTeam page")])])],1)],1)},s=[],o=n(r,t,s,!1,null,"1cd390a1");const i=o.exports;export{i as default};

@@ -1,0 +1,1 @@
+import{n as a}from"./app-DWgJIpM3.js";const s={name:"History.vue"};var e=function(){var t=this,r=t._self._c;return r("v-container",{staticClass:"px-0 py-2",attrs:{id:"dashboard-page","grid-list-xl":""}},[r("v-layout",[r("v-flex",[r("h3",[t._v("History page")])])],1)],1)},n=[],o=a(s,e,n,!1,null,"6da0793b");const c=o.exports;export{c as default};

@@ -1,0 +1,13 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://small-business-cms/schemas/template.schema.json",
+    "title": "Page template",
+    "description": "public/json/builder/templates/{id}.json. New pages copy this section list.",
+    "type": "object",
+    "required": ["id", "name", "sections"],
+    "properties": {
+        "id": { "type": "string", "pattern": "^[A-Za-z0-9_-]{1,80}$" },
+        "name": { "type": "string" },
+        "sections": { "type": "array", "items": { "$ref": "page.schema.json#/$defs/section" } }
+    }
+}

@@ -1,0 +1,23 @@
+{
+    "name": "@sbcms/content-schema",
+    "version": "1.0.0",
+    "private": true,
+    "description": "Shapes of the CMS JSON content (pages, sections, templates, menus, site settings), shared by the Laravel API and the Nuxt front end.",
+    "type": "module",
+    "main": "./index.js",
+    "types": "./index.d.ts",
+    "exports": {
+        ".": {
+            "types": "./index.d.ts",
+            "default": "./index.js"
+        },
+        "./schemas/*": "./schemas/*"
+    },
+    "files": ["index.js", "index.d.ts", "schemas"],
+    "engines": {
+        "node": ">=26.15.1 <27"
+    },
+    "scripts": {
+        "test": "node --test test/"
+    }
+}

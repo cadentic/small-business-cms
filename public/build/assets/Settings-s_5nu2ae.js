@@ -1,1 +1,0 @@
-import{n}from"./app-XLM4FA0x.js";const s={name:"Settings.vue"};var a=function(){var e=this,t=e._self._c;return t("v-container",{staticClass:"px-0 py-2",attrs:{id:"dashboard-page","grid-list-xl":""}},[t("v-layout",[t("v-flex",[t("h3",[e._v("Settings page")])])],1)],1)},r=[],o=n(s,a,r,!1,null,"c3370143");const c=o.exports;export{c as default};

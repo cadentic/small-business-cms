@@ -6,18 +6,54 @@ business registration with agreement PDFs, support tickets, enquiries and invoic
 - **Back end:** Laravel 13 (PHP 8.3 or newer). Data is kept in JSON files, so no database is needed.
 - **Front end:** Vue 2.7 with Vuetify 2 (site and admin panel) and React 16 (registration forms), built with Vite.
 
+## Repository layout
+
+This is a monorepo with npm workspaces:
+
+| Folder | What it is |
+| --- | --- |
+| `apps/api` | Laravel 13 app: JSON content, page and menu builder API, registrations, tickets, invoices. Its web root is `apps/api/public`. |
+| `apps/web` | Nuxt 4 front end with server rendering (being built; it reads the content through the Laravel API). |
+| `packages/content-schema` | Shared JSON schemas, types and checks for pages, sections, templates, menus and site settings. |
+
+The Laravel app's current Vue 2 build in `apps/api` installs on its own (not as a workspace) until Nuxt replaces it,
+so its Vue 2 packages never mix with Nuxt's Vue 3.
+
+## Requirements
+
+- PHP 8.3 or newer and Composer
+- Node.js 26.15.1 (the current LTS, pinned in `.nvmrc`) with npm 11
+
+### Node with nvm
+
+```sh
+# Install nvm 0.40.8, or update an older nvm the same way
+curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.8/install.sh | bash
+# Open a new terminal, then from the repository root:
+nvm install      # installs the version in .nvmrc
+nvm use
+npm install -g npm@11
+node -v          # v26.15.1
+```
+
 ## Setup
 
 ```sh
-composer install
-cp .env.example .env
-php artisan key:generate
-npm install --ignore-scripts
-npm run build
-php artisan serve
+npm run setup                     # npm install for the workspaces, then composer and npm install in apps/api
+cp apps/api/.env.example apps/api/.env
+php apps/api/artisan key:generate
+npm run build:api                 # the current Vue 2 front end (apps/api/public/build)
+npm run dev:api                   # Laravel on http://127.0.0.1:8000
 ```
 
-Fill in the mail, MSG91 and Twilio settings in `.env` as needed. Never commit `.env`.
+Fill in the mail, MSG91 and Twilio settings in `apps/api/.env` as needed. Never commit `.env`.
+
+## Tests
+
+```sh
+npm test            # Laravel tests, content schema checks and Nuxt tests
+npm run test:api    # Laravel only
+```
 
 ## Where the data lives
 
@@ -28,7 +64,7 @@ Fill in the mail, MSG91 and Twilio settings in `.env` as needed. Never commit `.
 
 ## Page and menu builder
 
-Everything stays in JSON files under `public/json/builder`:
+Everything stays in JSON files under `apps/api/public/json/builder`:
 
 | File | What it holds |
 | --- | --- |
@@ -60,15 +96,10 @@ php artisan app:admin-user support@ndedge.com --name=cadentic_admin
 
 ## Upgrading a server that ran the old (Laravel 5.8) version
 
-1. Back up `public/json` before you pull.
+1. Back up `public/json` before you pull. After this version the Laravel web root is `apps/api/public`, so point your web server there.
 2. Pull, then run `composer install`, `npm install --ignore-scripts` and `npm run build` (or use the committed `public/build`).
 3. Run `php artisan app:move-private-data` once. It moves accounts, registrations, enquiries,
    invoices and products from `public/json` to `storage/app/private`, deletes the old shared
    email code file and turns any plain-text admin password into a hash.
 4. Set a new admin password with `php artisan app:admin-user`, because the old one was public.
 
-## Tests
-
-```sh
-php artisan test
-```

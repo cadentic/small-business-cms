@@ -1,0 +1,1 @@
+import{n as t}from"./app-DWgJIpM3.js";const a={name:"MyProject.vue"};var n=function(){var r=this,e=r._self._c;return e("v-container",{staticClass:"px-0 py-2",attrs:{id:"dashboard-page","grid-list-xl":""}},[e("v-layout",[e("v-flex",[e("h3",[r._v("MyProject page")])])],1)],1)},s=[],o=t(a,n,s,!1,null,"63b47265");const i=o.exports;export{i as default};

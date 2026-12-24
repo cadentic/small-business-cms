@@ -1,0 +1,18 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://small-business-cms/schemas/sections.schema.json",
+    "title": "Shared section library",
+    "description": "public/json/builder/sections.json. Pages link a shared section with {\"ref\": id}.",
+    "type": "array",
+    "items": {
+        "type": "object",
+        "required": ["id", "name", "type", "props"],
+        "properties": {
+            "id": { "type": "string", "pattern": "^[A-Za-z0-9_-]{1,80}$" },
+            "name": { "type": "string", "maxLength": 120 },
+            "type": { "type": "string", "pattern": "^[A-Za-z0-9._-]{1,100}$" },
+            "props": { "type": ["object", "array"] },
+            "updated_at": { "type": "string" }
+        }
+    }
+}

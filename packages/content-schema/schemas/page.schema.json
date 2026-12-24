@@ -1,0 +1,67 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://small-business-cms/schemas/page.schema.json",
+    "title": "Page",
+    "description": "public/json/builder/pages/{template}/{name}.json. The sections list is the order on screen.",
+    "type": "object",
+    "required": ["template", "name", "title", "sections"],
+    "properties": {
+        "template": { "$ref": "#/$defs/name" },
+        "name": { "$ref": "#/$defs/name" },
+        "title": { "type": "string", "maxLength": 200 },
+        "status": { "enum": ["published", "draft"] },
+        "seo": { "$ref": "#/$defs/seo" },
+        "sections": { "type": "array", "items": { "$ref": "#/$defs/section" } },
+        "updated_at": { "type": "string" }
+    },
+    "$defs": {
+        "name": { "type": "string", "pattern": "^[A-Za-z0-9_-]{1,80}$" },
+        "address": { "type": "string", "pattern": "^(https?://|/)", "maxLength": 500 },
+        "section": {
+            "oneOf": [
+                {
+                    "title": "Own section",
+                    "type": "object",
+                    "required": ["uid", "type"],
+                    "properties": {
+                        "uid": { "$ref": "#/$defs/name" },
+                        "key": { "type": "string", "description": "Name of the section in the old page layout" },
+                        "type": { "type": "string", "pattern": "^[A-Za-z0-9._-]{1,100}$" },
+                        "props": { "type": ["object", "array"] },
+                        "copied_from": { "$ref": "#/$defs/name" }
+                    },
+                    "not": { "required": ["ref"] }
+                },
+                {
+                    "title": "Linked shared section",
+                    "type": "object",
+                    "required": ["uid", "ref"],
+                    "properties": {
+                        "uid": { "$ref": "#/$defs/name" },
+                        "key": { "type": "string" },
+                        "ref": { "$ref": "#/$defs/name" }
+                    },
+                    "not": { "required": ["props"] }
+                }
+            ]
+        },
+        "seo": {
+            "type": "object",
+            "properties": {
+                "title": { "type": "string", "maxLength": 120 },
+                "description": { "type": "string", "maxLength": 300 },
+                "image": { "$ref": "#/$defs/address" },
+                "canonical": { "$ref": "#/$defs/address" },
+                "noindex": { "type": "boolean" },
+                "faq": {
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "required": ["question", "answer"],
+                        "properties": { "question": { "type": "string" }, "answer": { "type": "string" } }
+                    }
+                }
+            }
+        }
+    }
+}
