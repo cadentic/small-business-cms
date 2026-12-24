@@ -7,12 +7,14 @@ use App\Billing\Billing;
 use App\Builder\Legacy;
 use App\Builder\MenuBuilder;
 use App\Builder\PageBuilder;
+use App\Support\Backup;
 use App\Support\JsonStore;
 use App\Support\Tickets;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Schedule;
 use Illuminate\Support\Str;
 
 /*
@@ -306,3 +308,11 @@ Artisan::command('app:builder-import {--force : Replace builder files that alrea
 
     $this->info('Done.');
 })->purpose('Bring page and menu files in the old CMS layout into the page and menu builder');
+
+Artisan::command('app:backup', function () {
+    $path = Backup::make();
+    $this->info('Backup written to '.$path.' ('.number_format(filesize($path) / 1024, 1).' KB). Keeping the newest '.config('cms.backup_keep').'.');
+})->purpose('Zip the data and content folders into the backup folder (CMS_BACKUP_PATH)');
+
+// Runs with `php artisan schedule:run` every minute from cron, or `php artisan schedule:work`.
+Schedule::command('app:backup')->dailyAt('02:30')->withoutOverlapping();

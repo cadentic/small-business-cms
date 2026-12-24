@@ -64,13 +64,29 @@ npm run test:web     # Nuxt only
 | Address | Who | What |
 | --- | --- | --- |
 | `/`, `/client_main/...`, `/client_inner/...` and the other page types | Everyone | Pages from the page builder |
-| `/login` | Everyone | Sign in. Admins go to `/admin`, employees and businesses to `/account` |
-| `/employeeregistration`, `/businessregistration` | Everyone | Sign-up with email code, signature and project details |
+| `/login` | Everyone | Sign in. Staff go to `/admin`, employees and businesses to `/account` |
+| `/employeeregistration`, `/businessregistration` | Everyone | Sign-up with email code, mobile code, the agreement to read and accept, a signature and project details |
 | `/enquiry`, `/contact-us`, `/contact`, `/searchfaq`, `/download`, `/forgot-password`, `/whatsapp` | Everyone | Enquiries, support tickets and help pages |
-| `/account` | Employees and businesses | Account details, approval status, project, invoices and tickets |
-| `/createinvoice`, `/allinvoices` | Signed-in users | Invoices |
-| `/admin` | Admins | Dashboard: pages, shared sections, tickets, sign-ups waiting, invoices, enquiries, transactions |
-| `/builder/...` | Admins | Page builder, shared sections, templates, menus, images and videos, site and SEO, tickets, registrations, enquiries, products |
+| `/account` | Employees and businesses | Account details, approval status, project, their own invoices and tickets |
+| `/invoices`, `/invoices/{id}` | Finance staff, and customers for their own | GST invoices with PDF; finance staff also create, issue, mark paid, void and email them |
+| `/admin` | Staff | Dashboard, showing only what each role may see |
+| `/builder/...` | Staff, by role | Page builder, shared sections, templates, menus, images and videos, site and SEO, tickets, enquiries, registrations, billing details, products, people and roles |
+
+### Roles
+
+Staff accounts hold one or more roles, set on **People and roles** (`/builder/users`) by a super admin
+or anyone with the "Manage people" permission. The built-in roles are:
+
+| Role | Can |
+| --- | --- |
+| Super admin | Everything, including roles. The last super admin can't be removed |
+| Admin | Everything except changing roles |
+| Editor | Pages, publishing, menus, images and videos, site and SEO |
+| Support | Tickets and enquiries |
+| Finance | Invoices, products, billing details and transactions |
+| Employee, Business | Their own account, invoices and tickets, once their sign-up is approved |
+
+New roles can be made from any mix of the permissions. Roles live in `storage/app/private/roles.json`.
 
 The old admin addresses still work: `/admin/formA/{page}`, `/admin/innerForm/{page}` and the other landing-page
 forms open the same page in the page builder, `/employee` opens `/account`, and the rest of `/admin/...` opens the dashboard.
@@ -80,12 +96,18 @@ forms open the same page in the page builder, `/employee` opens `/account`, and 
 - **Pages:** drag sections by their handle to reorder them; edit a section with plain fields or as JSON; upload
   or pick an image or video with the picture button next to a field; link a shared section, copy one, save a
   section as shared, or make a linked section this page's own copy. The Details and SEO tab holds the title,
-  draft or published status, SEO fields and FAQ entries.
-- **Shared sections:** edit once and every page that links the section changes; see which pages use it.
+  SEO fields and FAQ entries.
+- **Publishing:** edits are saved to the page's working copy and reach the site when someone with the
+  publish permission presses **Publish**. **Preview** shows the working copy, **History** lists the last
+  published versions with **Restore**, and **Discard changes** goes back to what visitors see. If someone
+  else saved the page after you opened it, your save is refused and names them, so nothing is overwritten.
+- **Shared sections:** edit once and every page that links the section changes when it is next published;
+  the screen offers to publish all of them. See which pages use it.
 - **Templates:** the starting sections for each kind of page; new pages copy them.
 - **Menus:** drag items to reorder, drop them under another item to nest (up to 4 levels), and link items to
   builder pages or addresses.
-- **Images and videos:** upload files (jpg, png, gif, webp and videos) into `apps/api/public/uploads`.
+- **Images and videos:** upload files (jpg, png, gif, webp and videos) into `apps/api/public/uploads`. Each
+  name gets a short hash, so a new file never replaces one that pages already use.
 - **Site and SEO:** site-wide defaults, organisation details and the llms.txt summary.
 
 ### SEO
@@ -103,7 +125,11 @@ FAQ entries or FAQ sections, FAQPage). `sitemap.xml` lists published pages that 
 | Pages (working copies, published copies, history), shared sections, templates, menus, site settings | `content/builder` (or `CMS_CONTENT_PATH`) | Only published pages, through the API |
 | Help page content and agreement text | `public/json` | Yes |
 | Uploaded images and videos | `public/uploads` (not in git) | Yes |
-| Admin accounts, registrations, signatures, agreement PDFs, enquiries, invoices, products, transactions | `storage/app/private` | No |
+| Staff accounts, roles, registrations with their agreement acceptance, signatures, agreement PDFs, tickets (one file each), enquiries, invoices (one file each), billing details, products, transactions | `storage/app/private` (or `CMS_DATA_PATH`) | No |
+| Daily backups of both data folders | `storage/app/backups` (or `CMS_BACKUP_PATH`) | No |
+
+Every save takes a lock on its file, writes a temporary file and renames it over the old one, so two saves
+at the same moment can't lose each other's changes or hand out the same number twice.
 
 ### Builder files
 
@@ -120,10 +146,13 @@ FAQ entries or FAQ sections, FAQPage). `sitemap.xml` lists published pages that 
 A section on a page is either its own content (`{"uid", "key", "type", "props"}`), a link to a shared
 section (`{"uid", "key", "ref"}`), or a copy of one (`"copied_from"`). New pages start from their template.
 
-The JSON API lives under `/api/builder`. Reads of pages, sections, templates, menus and site settings are
-public; everything else needs an admin session: `site`, `templates`, `sections` (with `/usage`),
-`pages/{template}/{name}` (with `/order`, `/sections`, `/sections/{uid}/detach` and `/share`),
-`menus/{menu}` (with `/move`), `dashboard`, `registrations`, `enquiries`, `transactions` and `media`.
+The JSON API lives under `/api/builder`. Visitors can read published pages, sections, templates, menus and
+site settings. Everything else needs a staff session with the matching permission: `site`, `templates`,
+`sections` (with `/usage` and `/publish`), `pages/{template}/{name}` (with `?format=raw` for the working copy,
+`?preview=1`, `/order`, `/sections`, `/sections/{uid}/detach` and `/share`, `/publish`, `/unpublish`,
+`/history`, `/restore/{version}` and `/discard`), `menus/{menu}` (with `/move`), `dashboard`,
+`registrations` (with `/{kind}/{id}/approve` and `/decline`), `enquiries`, `tickets`, `transactions`,
+`media`, `roles` and `users`. Page edits take the `revision` they were made on and answer 409 if it is out of date.
 
 ## Running in production
 
@@ -137,6 +166,18 @@ public; everything else needs an admin session: `site`, `templates`, `sections` 
    ```
 
 3. Point your public web server (nginx, Apache or a load balancer) at the Nuxt server on port 3000.
+4. Keep the data on a disk that survives restarts and redeploys, outside the code checkout, and set
+   `CMS_DATA_PATH`, `CMS_CONTENT_PATH` and `CMS_BACKUP_PATH` in `apps/api/.env`. Copy `apps/api/content`
+   there once to start with the shipped pages. On a host whose disk is wiped on restart (Cloud Run, for
+   example) mount a volume for these folders.
+5. Run the scheduler, which makes the daily backup at 02:30 and keeps the newest 14 (`CMS_BACKUP_KEEP`):
+
+   ```sh
+   * * * * * cd /path/to/apps/api && php artisan schedule:run >> /dev/null 2>&1
+   ```
+
+   `php artisan app:backup` makes one straight away. A backup is a zip with `data/` and `content/`
+   folders; to restore, stop the app and unzip them over `CMS_DATA_PATH` and `CMS_CONTENT_PATH`.
 
 ## Default admin account
 
