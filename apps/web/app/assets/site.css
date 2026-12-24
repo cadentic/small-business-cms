@@ -1,0 +1,24 @@
+/* Shared look for the public pages rendered from the page builder. */
+.cms-page { display: flex; flex-direction: column; min-height: 100vh; }
+.cms-section { width: 100%; }
+.cms-generic { padding: 48px 16px; }
+.cms-generic h2 { font-size: 2rem; margin-bottom: 12px; }
+.cms-generic img { max-width: 100%; height: auto; border-radius: 4px; }
+.cms-links { display: flex; flex-wrap: wrap; gap: 12px; list-style: none; padding: 0; }
+.cms-links a { text-decoration: none; }
+.cms-banner { position: relative; min-height: 360px; background-size: cover; background-position: center; color: #fff; }
+.cms-banner__overlay { position: absolute; inset: 0; background: rgba(0, 0, 0, 0.45); }
+.cms-banner__content { position: relative; padding: 48px 24px; }
+.cms-banner__content a { color: #fff; }
+.cms-strip { display: flex; overflow-x: auto; gap: 20px; padding: 16px; height: 120px; }
+.cms-strip > div { flex: 0 0 160px; background-size: contain; background-repeat: no-repeat; background-position: center; }
+.cms-social { display: flex; justify-content: center; gap: 12px; padding: 24px; }
+.cms-social a { width: 44px; height: 44px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; color: #fff; font-size: 20px; text-decoration: none; }
+.cms-copyright { text-align: center; color: #fff; padding: 16px; margin: 0; }
+.cms-menu { display: flex; gap: 20px; list-style: none; margin: 0; padding: 0; }
+.cms-menu li { position: relative; }
+.cms-menu ul { display: none; position: absolute; top: 100%; left: 0; min-width: 220px; background: #fff; box-shadow: 0 4px 16px rgba(0,0,0,.15); list-style: none; padding: 8px 0; z-index: 10; }
+.cms-menu li:hover > ul, .cms-menu li:focus-within > ul { display: block; }
+.cms-menu ul a { display: block; padding: 6px 16px; color: #222; }
+.cms-header { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 12px 24px; }
+.cms-header img { height: 48px; }

@@ -55,6 +55,41 @@ npm test            # Laravel tests, content schema checks and Nuxt tests
 npm run test:api    # Laravel only
 ```
 
+## Nuxt front end (apps/web)
+
+The public pages are rendered on the server by Nuxt from the page builder JSON. The Nuxt server is the
+site's front door: it answers the pages, `sitemap.xml`, `robots.txt`, `llms.txt` and `llms-full.txt`,
+and passes every other address (the JSON API, files, sign-in, registration, tickets, invoices and the
+screens not moved yet) on to Laravel, so the whole site runs on one address.
+
+```sh
+cp apps/web/.env.example apps/web/.env    # NUXT_LARAVEL_URL and NUXT_PUBLIC_SITE_URL
+npm run dev:api                           # Laravel on http://127.0.0.1:8000
+npm run dev:web                           # Nuxt on http://localhost:3000
+```
+
+### Running in production
+
+1. Run Laravel as today (PHP-FPM with the web root at `apps/api/public`), reachable from the Nuxt server,
+   for example on `http://127.0.0.1:8000`.
+2. Build Nuxt with `npm run build:web` and start its Node server, for example with systemd or pm2:
+
+   ```sh
+   NUXT_LARAVEL_URL=http://127.0.0.1:8000 NUXT_PUBLIC_SITE_URL=https://www.example.com PORT=3000 \
+     node apps/web/.output/server/index.mjs
+   ```
+
+3. Point your public web server (nginx, Apache or a load balancer) at the Nuxt server on port 3000.
+4. Set `TRUSTED_PROXIES=127.0.0.1` in `apps/api/.env` so Laravel trusts the forwarded host and scheme.
+
+### SEO
+
+Each page's title, description, share image, canonical address, noindex and FAQ entries come from its
+`seo` fields, with `site.json` filling the gaps. The server renders the meta tags, Open Graph and Twitter
+tags, a canonical link and JSON-LD (Organization, WebSite, WebPage, BreadcrumbList and, when a page has
+FAQ entries or FAQ sections, FAQPage). `sitemap.xml` lists published pages that are not noindex, and
+`llms.txt` / `llms-full.txt` are built from the same pages.
+
 ## Where the data lives
 
 | Data | Folder | Served to browsers? |

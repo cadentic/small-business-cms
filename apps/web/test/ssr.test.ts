@@ -1,0 +1,118 @@
+import { fileURLToPath } from 'node:url';
+import { afterAll, describe, expect, it } from 'vitest';
+import { $fetch, fetch, setup } from '@nuxt/test-utils/e2e';
+import { startLaravelStub } from './fixtures/laravel-stub';
+
+const stub = await startLaravelStub();
+process.env.NUXT_LARAVEL_URL = stub.url;
+process.env.NUXT_PUBLIC_SITE_URL = 'https://www.cadentic.example';
+
+await setup({
+    rootDir: fileURLToPath(new URL('..', import.meta.url)),
+    server: true,
+    browser: false,
+});
+
+afterAll(() => stub.close());
+
+const jsonLd = (html: string) => {
+    const match = html.match(/<script type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/);
+    return match ? JSON.parse(match[1]) : null;
+};
+
+describe('server-rendered pages', () => {
+    it('renders the home page sections on the server', async () => {
+        const html = await $fetch<string>('/');
+
+        expect(html).toContain('data-section="banner"');
+        expect(html).toContain('Zero-downtime migration');
+        expect(html).toContain('url(/assets/images/banner1.jpg)');
+        expect(html).toContain('2026 Cadentic');
+    });
+
+    it('sets the title, description, canonical, Open Graph and Twitter tags', async () => {
+        const html = await $fetch<string>('/client_inner/about');
+
+        expect(html).toContain('<title>About Cadentic</title>');
+        expect(html).toMatch(/<meta name="description" content="Who we are">/);
+        expect(html).toContain('<link rel="canonical" href="https://www.cadentic.example/client_inner/about">');
+        expect(html).toMatch(/<meta property="og:title" content="About Cadentic">/);
+        expect(html).toMatch(/<meta property="og:image" content="https:\/\/www.cadentic.example\/banners\/inner\/team.jpg">/);
+        expect(html).toMatch(/<meta property="og:locale" content="en_IN">/);
+        expect(html).toMatch(/<meta name="twitter:card" content="summary_large_image">/);
+        expect(html).toMatch(/<meta name="twitter:site" content="@cadentic">/);
+        expect(html).toMatch(/<meta name="robots" content="index, follow">/);
+    });
+
+    it('uses the site defaults when a page has no SEO fields of its own', async () => {
+        const html = await $fetch<string>('/');
+
+        expect(html).toContain('<title>Cadentic</title>');
+        expect(html).toMatch(/<meta property="og:image" content="https:\/\/www.cadentic.example\/images\/share.jpg">/);
+    });
+
+    it('adds structured data for the organisation, page, breadcrumbs and FAQ', async () => {
+        const data = jsonLd(await $fetch<string>('/client_inner/about'));
+        const types = data['@graph'].map((n: any) => n['@type']);
+
+        expect(types).toEqual(expect.arrayContaining(['Organization', 'WebSite', 'WebPage', 'BreadcrumbList', 'FAQPage']));
+        const faq = data['@graph'].find((n: any) => n['@type'] === 'FAQPage');
+        expect(faq.mainEntity.map((q: any) => q.name)).toEqual(['Where are you based?', 'Do you work remotely?']);
+        expect(data['@graph'][0].sameAs).toEqual(['https://www.linkedin.com/company/cadentic/']);
+    });
+
+    it('escapes content from the JSON instead of running it', async () => {
+        const html = await $fetch<string>('/client_inner/about');
+
+        expect(html).not.toContain('<script>alert(1)</script>');
+        expect(html).toContain('Our story &lt;script&gt;');
+    });
+
+    it('marks noindex pages for robots', async () => {
+        const html = await $fetch<string>('/client_inner/hidden');
+
+        expect(html).toMatch(/<meta name="robots" content="noindex, nofollow">/);
+    });
+
+    it('answers 404 for a page that does not exist', async () => {
+        const res = await fetch('/client_inner/missing', { headers: { accept: 'text/html' } });
+
+        expect(res.status).toBe(404);
+    });
+});
+
+describe('robots, sitemap and llms files', () => {
+    it('lists indexable pages in sitemap.xml', async () => {
+        const xml = await $fetch<string>('/sitemap.xml');
+
+        expect(xml).toContain('<loc>https://www.cadentic.example/</loc>');
+        expect(xml).toContain('<loc>https://www.cadentic.example/client_inner/about</loc><lastmod>2026-12-20</lastmod>');
+        expect(xml).not.toContain('hidden');
+    });
+
+    it('points robots.txt at the sitemap and keeps the admin out', async () => {
+        const txt = await $fetch<string>('/robots.txt');
+
+        expect(txt).toContain('Sitemap: https://www.cadentic.example/sitemap.xml');
+        expect(txt).toContain('Disallow: /builder');
+    });
+
+    it('builds llms.txt and llms-full.txt from the published pages', async () => {
+        const index = await $fetch<string>('/llms.txt');
+        expect(index).toMatch(/^# Cadentic/);
+        expect(index).toContain('> Cadentic offers database and cloud services.');
+        expect(index).toContain('- [About Cadentic](https://www.cadentic.example/client_inner/about): Who we are');
+        expect(index).not.toContain('Hidden');
+
+        const full = await $fetch<string>('/llms-full.txt');
+        expect(full).toContain('We started in 2010.');
+        expect(full).toContain('Q: Where are you based?');
+        expect(full).not.toContain('guitar.jpg');
+    });
+});
+
+describe('forwarding to Laravel', () => {
+    it('passes other paths to the Laravel app', async () => {
+        expect(await $fetch('/hello-from-laravel')).toEqual({ from: 'laravel' });
+    });
+});

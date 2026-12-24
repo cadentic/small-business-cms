@@ -1,0 +1,79 @@
+import { createServer, type Server } from 'node:http';
+import type { AddressInfo } from 'node:net';
+
+/**
+ * A stand-in for the Laravel API with a few pages, so the Nuxt server can be tested on its own.
+ */
+const site = {
+    name: 'Cadentic',
+    url: 'https://stub.example',
+    description: 'Small business IT services',
+    image: '/images/share.jpg',
+    locale: 'en_IN',
+    twitter: '@cadentic',
+    organization: { name: 'Cadentic', logo: '/assets/images/logo.png', same_as: ['https://www.linkedin.com/company/cadentic/'] },
+    llms: { summary: 'Cadentic offers database and cloud services.' },
+};
+
+const footer = { type: 'footer', props: { text: '2026 Cadentic', bg_color: '#4d41b3' } };
+
+const pages: Record<string, any> = {
+    'main/client_main_content': {
+        template: 'main', name: 'client_main_content', title: 'Home', status: 'published', updated_at: '2026-12-24T10:00:00Z',
+        seo: { description: 'Database and cloud services for small business' },
+        sections: [
+            { uid: 's1', key: 'banner', type: 'banner', props: { banner1: { id: 1, bg_img: '../assets/images/banner1.jpg', title: 'Zero-downtime migration', link: [{ id: 1, text: 'More', url: '/contact' }] } } },
+            { uid: 's2', key: 'footer', ref: 'footer', ...footer },
+        ],
+    },
+    'inner/about': {
+        template: 'inner', name: 'about', title: 'About us', status: 'published', updated_at: '2026-12-20T10:00:00Z',
+        seo: {
+            title: 'About Cadentic', description: 'Who we are', image: '/banners/inner/team.jpg',
+            faq: [{ question: 'Where are you based?', answer: 'Bangalore' }],
+        },
+        sections: [
+            { uid: 'a1', key: 'section1', type: 'section1', props: { title: 'Our story <script>alert(1)</script>', description: { text1: 'We started in 2010.' }, image: '../banners/inner/guitar.jpg' } },
+            { uid: 'a2', type: 'faq', props: { title: 'Questions', items: [{ question: 'Do you work remotely?', answer: 'Yes' }] } },
+            { uid: 'a3', key: 'footer', ref: 'footer', ...footer },
+        ],
+    },
+    'inner/hidden': {
+        template: 'inner', name: 'hidden', title: 'Hidden', status: 'published', seo: { noindex: true }, sections: [],
+    },
+};
+
+const menu = {
+    id: 'toolbar', name: 'Toolbar',
+    items: [{ uid: 'm1', label: 'Company', link: { type: 'url', url: '#' }, url: '#', children: [
+        { uid: 'm2', label: 'About', link: { type: 'page', template: 'inner', name: 'about' }, url: '/client_inner/about', children: [] },
+    ] }],
+};
+
+function route(path: string): unknown | undefined {
+    if (path === '/api/builder/site') return site;
+    if (path === '/api/builder/menus/toolbar') return menu;
+    if (path === '/api/builder/pages') {
+        return Object.values(pages).map((p) => ({ template: p.template, name: p.name, title: p.title, status: p.status, updated_at: p.updated_at ?? null }));
+    }
+    const match = path.match(/^\/api\/builder\/pages\/([^/]+)\/([^/]+)$/);
+    if (match) return pages[`${match[1]}/${match[2]}`];
+    if (path === '/hello-from-laravel') return { from: 'laravel' };
+
+    return undefined;
+}
+
+export async function startLaravelStub(): Promise<{ url: string; close: () => Promise<void> }> {
+    const server: Server = createServer((req, res) => {
+        const url = new URL(req.url ?? '/', 'http://stub');
+        const body = route(url.pathname);
+        res.statusCode = body === undefined ? 404 : 200;
+        res.setHeader('Content-Type', 'application/json');
+        res.end(JSON.stringify(body ?? { message: 'Not found' }));
+    });
+
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+    const { port } = server.address() as AddressInfo;
+
+    return { url: `http://127.0.0.1:${port}`, close: () => new Promise((r) => server.close(() => r())) };
+}

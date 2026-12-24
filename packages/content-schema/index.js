@@ -143,7 +143,7 @@ export function sectionText(props, out = []) {
         props.forEach((p) => sectionText(p, out));
     } else if (props && typeof props === 'object') {
         for (const [key, value] of Object.entries(props)) {
-            if (!/(img|image|src|url|icon|color|class|style|href|link_url|bg)/i.test(key) || typeof value !== 'string') sectionText(value, out);
+            if (!/(img|image|src|url|icon|color|class|style|href|link_url|bg|font|size|weight|duration|delay|type)/i.test(key) || typeof value !== 'string') sectionText(value, out);
         }
     }
 
