@@ -182,6 +182,14 @@ Route::prefix('api/builder')->group(function () {
             Route::delete('pages/{template}/{name}/sections/{uid}', 'removeSection');
         });
 
+        // Sign-ups waiting for approval (passwords left out).
+        Route::get('registrations', function () {
+            $list = fn (string $folder) => collect(App\Support\JsonStore::read(App\Support\JsonStore::privatePath("{$folder}/user.json")))
+                ->map(fn ($u) => collect((array) $u)->except('password')->all())->values();
+
+            return response()->json(['employee' => $list('employeeregistration'), 'business' => $list('businessregistration')]);
+        });
+
         Route::controller(MenuController::class)->group(function () {
             Route::put('menus/{menu}', 'update');
             Route::post('menus/{menu}/move', 'move');

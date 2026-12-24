@@ -10,6 +10,9 @@ const nav = [
     { to: '/builder/templates', title: 'Templates', icon: 'mdi-view-dashboard-outline' },
     { to: '/builder/menus', title: 'Menus', icon: 'mdi-menu' },
     { to: '/builder/site', title: 'Site and SEO', icon: 'mdi-earth' },
+    { to: '/builder/tickets', title: 'Support tickets', icon: 'mdi-lifebuoy' },
+    { to: '/builder/registrations', title: 'Registrations', icon: 'mdi-account-check-outline' },
+    { to: '/builder/products', title: 'Products', icon: 'mdi-package-variant' },
 ];
 </script>
 

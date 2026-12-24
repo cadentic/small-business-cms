@@ -249,4 +249,18 @@ class PageBuilderTest extends TestCase
         $this->getJson('/api/builder/me')->assertExactJson(['role' => null, 'name' => null]);
         $this->asAdmin()->getJson('/api/builder/me')->assertJson(['role' => 'admin']);
     }
+
+    public function test_admins_can_list_registrations_without_passwords(): void
+    {
+        \App\Support\JsonStore::write(\App\Support\JsonStore::privatePath('businessregistration/user.json'), [
+            ['id' => 1, 'name' => 'B', 'email' => 'b@example.com', 'password' => 'hash', 'validated' => false],
+        ]);
+
+        $this->getJson('/api/builder/registrations')->assertForbidden();
+        $this->asAdmin()->getJson('/api/builder/registrations')
+            ->assertOk()
+            ->assertJsonPath('business.0.email', 'b@example.com')
+            ->assertJsonMissingPath('business.0.password')
+            ->assertJsonCount(0, 'employee');
+    }
 }
