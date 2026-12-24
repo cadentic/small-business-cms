@@ -137,6 +137,14 @@ describe('other screens', () => {
         expect(await $fetch<string>('/login')).toContain('Cadentic account sign in');
     });
 
+    it('renders the registration and project forms', async () => {
+        expect(await $fetch<string>('/employeeregistration')).toContain('Employee sign up');
+        expect(await $fetch<string>('/businessregistration')).toContain('Business registration');
+        expect(await $fetch<string>('/businessproject')).toContain('Your business project');
+        expect(await $fetch('/employeeregistration', { method: 'POST', body: {} })).toEqual({ posted: '/employeeregistration' });
+        expect(await $fetch('/sendemail', { method: 'POST', body: {} })).toEqual({ posted: '/sendemail' });
+    });
+
     it('asks visitors to sign in before the invoice screens', async () => {
         expect(await $fetch<string>('/createinvoice')).toContain('Please sign in');
         expect(await $fetch<string>('/allinvoices')).toContain('Please sign in');
