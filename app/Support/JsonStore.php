@@ -45,6 +45,13 @@ final class JsonStore
         file_put_contents($path, is_string($data) ? $data : json_encode($data), LOCK_EX);
     }
 
+    /** Same as write(), but indented and without escaped slashes, for files people read and edit. */
+    public static function writePretty(string $path, mixed $data): void
+    {
+        File::ensureDirectoryExists(dirname($path));
+        file_put_contents($path, json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)."\n", LOCK_EX);
+    }
+
     /**
      * Next numeric id for a JSON list of objects that carry an "id" field.
      */

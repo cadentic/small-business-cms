@@ -1,0 +1,242 @@
+[
+    {
+        "id": "footer",
+        "name": "Footer",
+        "type": "footer",
+        "props": {
+            "id": 6,
+            "bg_color": "#4d41b3",
+            "text": "2019 Copyright"
+        },
+        "updated_at": "2026-12-24T13:43:19+00:00"
+    },
+    {
+        "id": "footer_2",
+        "name": "Footer 2",
+        "type": "footer",
+        "props": {
+            "class": "secfooter",
+            "data-wow-duration": "2.5s",
+            "data-wow-delay": ".2s",
+            "style": {
+                "bgcolor": "#E6F5FF"
+            },
+            "container1": [
+                {
+                    "link": "#",
+                    "text": "TERMS & CONDITION"
+                },
+                {
+                    "link": "#",
+                    "text": "ABOUT US"
+                }
+            ],
+            "container2": [
+                {
+                    "link": "#",
+                    "text": "CONTACT US"
+                },
+                {
+                    "link": "#",
+                    "text": "DIRECTORS"
+                }
+            ],
+            "container3": [
+                {
+                    "link": "#",
+                    "text": "DEVELOPERS"
+                },
+                {
+                    "link": "#",
+                    "text": "OUR CLIENTS"
+                }
+            ],
+            "container4": [
+                {
+                    "link": "#",
+                    "text": "CORPORATE ACTION"
+                },
+                {
+                    "link": "#",
+                    "text": "NATURE & MODE OF WORK"
+                }
+            ],
+            "socialicon": [
+                {
+                    "class": "fa fa-twitter",
+                    "bgcolor": "#26a6d1",
+                    "link": "#"
+                },
+                {
+                    "class": "fa fa-facebook",
+                    "bgcolor": "#3b5998",
+                    "link": "#"
+                },
+                {
+                    "class": "fa fa-linkedin",
+                    "bgcolor": "#007ab9",
+                    "link": "#"
+                },
+                {
+                    "class": "fa fa-instagram",
+                    "bgcolor": "#b81a7e",
+                    "link": "#"
+                }
+            ],
+            "copyright": "2019 Copyright"
+        },
+        "updated_at": "2026-12-24T13:43:19+00:00"
+    },
+    {
+        "id": "footer_3",
+        "name": "Footer 3",
+        "type": "footer",
+        "props": {
+            "class": "secfooter",
+            "style": {
+                "bgcolor": "#E6F5FF"
+            },
+            "container1": [
+                {
+                    "link": "#",
+                    "text": "TERMS & CONDITION"
+                },
+                {
+                    "link": "#",
+                    "text": "ABOUT US"
+                }
+            ],
+            "container2": [
+                {
+                    "link": "#",
+                    "text": "CONTACT US"
+                },
+                {
+                    "link": "#",
+                    "text": "DIRECTORS"
+                }
+            ],
+            "container3": [
+                {
+                    "link": "#",
+                    "text": "DEVELOPERS"
+                },
+                {
+                    "link": "#",
+                    "text": "OUR CLIENTS"
+                }
+            ],
+            "container4": [
+                {
+                    "link": "#",
+                    "text": "CORPORATE ACTION"
+                },
+                {
+                    "link": "#",
+                    "text": "NATURE & MODE OF WORK"
+                }
+            ],
+            "socialicon": [
+                {
+                    "class": "fa fa-twitter",
+                    "bgcolor": "#26a6d1",
+                    "link": "#"
+                },
+                {
+                    "class": "fa fa-facebook",
+                    "bgcolor": "#3b5998",
+                    "link": "#"
+                },
+                {
+                    "class": "fa fa-linkedin",
+                    "bgcolor": "#007ab9",
+                    "link": "#"
+                },
+                {
+                    "class": "fa fa-instagram",
+                    "bgcolor": "#b81a7e",
+                    "link": "#"
+                }
+            ],
+            "copyright": "2019 Copyright"
+        },
+        "updated_at": "2026-12-24T13:43:19+00:00"
+    },
+    {
+        "id": "footer_4",
+        "name": "Footer 4",
+        "type": "footer",
+        "props": {
+            "class": "secfooter",
+            "style": {
+                "bgcolor": "#E6F5FF"
+            },
+            "container1": [
+                {
+                    "link": "#",
+                    "text": "TERMS & CONDITION"
+                },
+                {
+                    "link": "#",
+                    "text": "ABOUT US"
+                }
+            ],
+            "container2": [
+                {
+                    "link": "#",
+                    "text": "CONTACT US"
+                },
+                {
+                    "link": "#",
+                    "text": "DIRECTORS"
+                }
+            ],
+            "container3": [
+                {
+                    "link": "#",
+                    "text": "DEVELOPERS"
+                },
+                {
+                    "link": "#",
+                    "text": "OUR CLIENTS"
+                }
+            ],
+            "container4": [
+                {
+                    "link": "#",
+                    "text": "CORPORATE ACTION"
+                },
+                {
+                    "link": "#",
+                    "text": "NATURE & MODE OF WORK"
+                }
+            ],
+            "socialicon": [
+                {
+                    "class": "fa fa-twitter",
+                    "bgcolor": "#26a6d1",
+                    "link": "#"
+                },
+                {
+                    "class": "fa fa-facebook",
+                    "bgcolor": "#3b5998",
+                    "link": "#"
+                },
+                {
+                    "class": "fa fa-linkedin",
+                    "bgcolor": "#007ab9",
+                    "link": "#"
+                },
+                {
+                    "class": "fa fa-instagram",
+                    "bgcolor": "#b81a7e",
+                    "link": "#"
+                }
+            ],
+            "copyright": "2019 Copyright",
+            "data-wow-duration": "2.5s",
+            "data-wow-delay": ".2s"
+        },
+        "updated_at": "2026-12-24T13:43:19+00:00"
+    }
+]

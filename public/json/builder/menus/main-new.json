@@ -1,0 +1,88 @@
+{
+    "id": "main-new",
+    "name": "Main New menu",
+    "items": [
+        {
+            "uid": "m_isjw7dhu",
+            "label": "Database Administration",
+            "link": {
+                "type": "url",
+                "url": "#"
+            },
+            "children": []
+        },
+        {
+            "uid": "m_max4lcrh",
+            "label": "Cloud",
+            "link": {
+                "type": "url",
+                "url": "#"
+            },
+            "children": []
+        },
+        {
+            "uid": "m_9inqh1og",
+            "label": "Migration",
+            "link": {
+                "type": "url",
+                "url": "#"
+            },
+            "children": []
+        },
+        {
+            "uid": "m_56rh1nlt",
+            "label": "Directors infos",
+            "link": {
+                "type": "url",
+                "url": "#"
+            },
+            "children": []
+        },
+        {
+            "uid": "m_dvmclwgn",
+            "label": "Nature & Mode of work",
+            "link": {
+                "type": "url",
+                "url": "#"
+            },
+            "children": []
+        },
+        {
+            "uid": "m_obkyrp0p",
+            "label": "Hardware and Networking component",
+            "link": {
+                "type": "url",
+                "url": "#"
+            },
+            "children": []
+        },
+        {
+            "uid": "m_wrezhwkr",
+            "label": "Staffing",
+            "link": {
+                "type": "url",
+                "url": "#"
+            },
+            "children": []
+        },
+        {
+            "uid": "m_ygxjuwee",
+            "label": "Corporate Training on Oracle",
+            "link": {
+                "type": "url",
+                "url": "#"
+            },
+            "children": []
+        },
+        {
+            "uid": "m_zmofh5ob",
+            "label": "Corporate Training on Redhat",
+            "link": {
+                "type": "url",
+                "url": "#"
+            },
+            "children": []
+        }
+    ],
+    "updated_at": "2026-12-24T13:43:19+00:00"
+}

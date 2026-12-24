@@ -1,0 +1,107 @@
+{
+    "id": "offcanvas",
+    "name": "Offcanvas menu",
+    "items": [
+        {
+            "uid": "m_loxtzoim",
+            "label": "Products",
+            "link": {
+                "type": "url",
+                "url": "#"
+            },
+            "children": [
+                {
+                    "uid": "m_n4oynr5r",
+                    "label": "First Menu",
+                    "icon": "mdi-home",
+                    "link": {
+                        "type": "url",
+                        "url": "/"
+                    },
+                    "children": []
+                },
+                {
+                    "uid": "m_rcsrnmsg",
+                    "label": "Whatsapp",
+                    "icon": "mdi-home",
+                    "link": {
+                        "type": "url",
+                        "url": "/whatsapp"
+                    },
+                    "children": []
+                },
+                {
+                    "uid": "m_qcbkup9w",
+                    "label": "Invoice",
+                    "icon": "mdi-home",
+                    "link": {
+                        "type": "url",
+                        "url": "/invoice"
+                    },
+                    "children": []
+                },
+                {
+                    "uid": "m_bbbof7ih",
+                    "label": "Enquiry",
+                    "icon": "mdi-home",
+                    "link": {
+                        "type": "url",
+                        "url": "/enquiry"
+                    },
+                    "children": []
+                }
+            ]
+        },
+        {
+            "uid": "m_2lef6gkw",
+            "label": "Another titla",
+            "link": {
+                "type": "url",
+                "url": "#"
+            },
+            "children": [
+                {
+                    "uid": "m_euio1wqi",
+                    "label": "First Menu",
+                    "icon": "mdi-home",
+                    "link": {
+                        "type": "url",
+                        "url": "/"
+                    },
+                    "children": []
+                },
+                {
+                    "uid": "m_kcc0jrd4",
+                    "label": "Whatsapp",
+                    "icon": "mdi-home",
+                    "link": {
+                        "type": "url",
+                        "url": "/whatsapp"
+                    },
+                    "children": []
+                },
+                {
+                    "uid": "m_fog4wfzu",
+                    "label": "Invoice",
+                    "icon": "mdi-home",
+                    "link": {
+                        "type": "url",
+                        "url": "/invoice"
+                    },
+                    "children": []
+                },
+                {
+                    "uid": "m_r5cjzywx",
+                    "label": "Enquiry",
+                    "icon": "mdi-home",
+                    "link": {
+                        "type": "url",
+                        "url": "/enquiry"
+                    },
+                    "children": []
+                }
+            ]
+        }
+    ],
+    "updated_at": "2026-12-24T13:43:19+00:00"
+}

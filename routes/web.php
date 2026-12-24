@@ -1,6 +1,8 @@
 <?php
 
 use App\Http\Controllers\AdminController;
+use App\Http\Controllers\Builder\MenuController;
+use App\Http\Controllers\Builder\PageController;
 use App\Http\Controllers\ContactUsController;
 use App\Http\Controllers\DownloadResourcesController;
 use App\Http\Controllers\EnquiryController;
@@ -13,6 +15,7 @@ use App\Http\Controllers\SaveFormDataController;
 use App\Http\Controllers\SearchQuestionsController;
 use App\Http\Controllers\TransactionHistoryController;
 use App\Http\Controllers\WhatsappNotificationsController;
+use App\Http\Middleware\SyncLegacyPage;
 use Illuminate\Support\Facades\Route;
 
 // Page and data file names may only use letters, digits, "_" and "-",
@@ -21,6 +24,11 @@ Route::pattern('fileName', '[A-Za-z0-9_-]+');
 Route::pattern('file', '[A-Za-z0-9_-]+');
 Route::pattern('id', '[0-9]+');
 Route::pattern('ticket_id', '[0-9]+');
+Route::pattern('template', '[A-Za-z0-9_-]{1,80}');
+Route::pattern('name', '[A-Za-z0-9_-]{1,80}');
+Route::pattern('uid', '[A-Za-z0-9_-]{1,80}');
+Route::pattern('section', '[A-Za-z0-9_-]{1,80}');
+Route::pattern('menu', '[A-Za-z0-9_-]{1,80}');
 
 Route::get('/', [IndexController::class, 'index']);
 
@@ -98,7 +106,7 @@ Route::middleware('role:admin,employee,business')->group(function () {
 | Admin only
 */
 Route::middleware('role:admin')->group(function () {
-    Route::controller(LandingPages::class)->prefix('admin')->group(function () {
+    Route::controller(LandingPages::class)->prefix('admin')->middleware(SyncLegacyPage::class)->group(function () {
         Route::get('/formA/{fileName}', 'gotoFormA');
         Route::post('/formA/{fileName}', 'formPost');
         Route::get('/innerForm/{fileName}', 'innerForm');
@@ -127,5 +135,50 @@ Route::middleware('role:admin')->group(function () {
         Route::get('/employeeregistration/validate/{id}', 'validateEmployee');
         Route::get('/businessregistration/show/{id}', 'showBusiness');
         Route::get('/employeeregistration/show/{id}', 'showEmployee');
+    });
+});
+
+/*
+| Page and menu builder API (JSON). Reads are public, writes need an admin session.
+*/
+Route::prefix('api/builder')->group(function () {
+    Route::controller(PageController::class)->group(function () {
+        Route::get('site', 'site');
+        Route::get('templates', 'templates');
+        Route::get('templates/{template}', 'template');
+        Route::get('sections', 'library');
+        Route::get('sections/{section}/usage', 'usage');
+        Route::get('pages', 'index');
+        Route::get('pages/{template}/{name}', 'show');
+    });
+
+    Route::controller(MenuController::class)->group(function () {
+        Route::get('menus', 'index');
+        Route::get('menus/{menu}', 'show');
+    });
+
+    Route::middleware(['role:admin', 'throttle:120,1'])->group(function () {
+        Route::controller(PageController::class)->group(function () {
+            Route::put('site', 'saveSite');
+            Route::put('templates/{template}', 'saveTemplate');
+
+            Route::post('sections', 'storeLibrary');
+            Route::put('sections/{section}', 'updateLibrary');
+            Route::delete('sections/{section}', 'destroyLibrary');
+
+            Route::post('pages/{template}', 'store');
+            Route::put('pages/{template}/{name}', 'update');
+            Route::put('pages/{template}/{name}/order', 'reorder');
+            Route::post('pages/{template}/{name}/sections', 'addSection');
+            Route::put('pages/{template}/{name}/sections/{uid}', 'updateSection');
+            Route::post('pages/{template}/{name}/sections/{uid}/detach', 'detachSection');
+            Route::post('pages/{template}/{name}/sections/{uid}/share', 'shareSection');
+            Route::delete('pages/{template}/{name}/sections/{uid}', 'removeSection');
+        });
+
+        Route::controller(MenuController::class)->group(function () {
+            Route::put('menus/{menu}', 'update');
+            Route::post('menus/{menu}/move', 'move');
+        });
     });
 });

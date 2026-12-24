@@ -26,6 +26,29 @@ Fill in the mail, MSG91 and Twilio settings in `.env` as needed. Never commit `.
 | Page content, menus, themes, tickets | `public/json` | Yes, the front end reads these |
 | Admin accounts, registrations, signatures, agreement PDFs, enquiries, invoices, products | `storage/app/private` | No |
 
+## Page and menu builder
+
+Everything stays in JSON files under `public/json/builder`:
+
+| File | What it holds |
+| --- | --- |
+| `templates/{template}.json` | The starting list of sections for each kind of page (main, inner, inner2 to inner4, innerblank, innerblank2) |
+| `pages/{template}/{name}.json` | A page: title, status (published or draft), SEO fields and its `sections` list in display order |
+| `sections.json` | Shared sections. A page links one with `{"ref": "footer"}`; editing it changes every page that links it |
+| `menus/{menu}.json` | A menu tree: each item has a label, optional icon, a link (to a builder page or an address) and `children` |
+| `site.json` | Site-wide SEO defaults (name, address, description, share image, organisation, llms.txt summary) |
+
+A section on a page is either its own content (`{"uid", "key", "type", "props"}`), a link to a shared
+section (`{"uid", "key", "ref"}`), or a copy of one (`"copied_from"`). New pages start from their template.
+Every save also writes the page or menu in the old layout (`public/json/inner/page1.json`, `json/toolbar_menu.json` and so on),
+so the current pages keep working, and saves from the old admin forms are brought back into the builder.
+
+The JSON API lives under `/api/builder` (reads are public, writes need an admin session):
+`site`, `templates`, `sections` (with `/usage`), `pages/{template}/{name}` (with `/order`, `/sections`, `/sections/{uid}/detach` and `/share`)
+and `menus/{menu}` (with `/move`).
+
+To bring the existing page and menu files into the builder (already done in this repository): `php artisan app:builder-import`.
+
 ## Default admin account
 
 The default admin account is **support@ndedge.com** (name `cadentic_admin`).

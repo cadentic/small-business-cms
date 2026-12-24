@@ -101,3 +101,84 @@ Artisan::command('app:move-private-data', function () {
 
     $this->info('Done.');
 })->purpose('Move private JSON data out of public/ (run once after upgrading)');
+
+/*
+| Brings the current page and menu files into the page and menu builder.
+| Templates come from each page type's default file; footers that several
+| page types share become one shared section that every page links to.
+*/
+Artisan::command('app:builder-import {--force : Replace builder files that already exist}', function (App\Builder\PageBuilder $pages, App\Builder\MenuBuilder $menus) {
+    $force = (bool) $this->option('force');
+
+    // Shared footers: identical footers across page types become one library section.
+    $footers = [];
+    foreach (App\Builder\Legacy::TEMPLATES as $template => $_) {
+        $data = json_decode((string) @file_get_contents(App\Builder\Legacy::templateFile($template)), true);
+        if (isset($data['footer'])) {
+            $footers[md5(json_encode($data['footer']))]['props'] = $data['footer'];
+            $footers[md5(json_encode($data['footer']))]['templates'][] = $template;
+        }
+    }
+
+    $library = collect($pages->library());
+    $refs = [];
+    $n = 1;
+    foreach ($footers as $hash => $footer) {
+        $existing = $library->first(fn ($s) => $s['type'] === 'footer' && $s['props'] == $footer['props']);
+        $shared = $existing ?? $pages->addLibrarySection($n === 1 ? 'Footer' : "Footer {$n}", 'footer', $footer['props']);
+        $refs[$hash] = $shared['id'];
+        $n++;
+        $this->line("Shared section {$shared['id']} used by: ".implode(', ', $footer['templates']));
+    }
+
+    $toSections = function (array $data) use ($refs) {
+        $sections = [];
+        foreach ($data as $key => $props) {
+            $hash = md5(json_encode($props));
+            $sections[] = $key === 'footer' && isset($refs[$hash])
+                ? ['key' => 'footer', 'ref' => $refs[$hash]]
+                : ['key' => (string) $key, 'type' => (string) $key, 'props' => $props];
+        }
+
+        return $sections;
+    };
+
+    foreach (App\Builder\Legacy::TEMPLATES as $template => [$folder, $default]) {
+        $data = json_decode((string) @file_get_contents(App\Builder\Legacy::templateFile($template)), true);
+        if (! is_array($data)) {
+            continue;
+        }
+
+        if ($force || ! is_file($pages->root("templates/{$template}.json"))) {
+            $pages->saveTemplate($template, ['name' => Illuminate\Support\Str::headline($template).' page', 'sections' => $toSections($data)]);
+            $this->line("Template {$template}");
+        }
+
+        foreach (File::glob(public_path("json/{$folder}/*.json")) as $file) {
+            $name = basename($file, '.json');
+            if (! preg_match(App\Builder\PageBuilder::NAME, $name) || ($pages->exists($template, $name) && ! $force)) {
+                continue;
+            }
+
+            $pageData = json_decode((string) file_get_contents($file), true);
+            if (! is_array($pageData) || array_is_list($pageData)) {
+                continue;
+            }
+
+            File::delete($pages->root("pages/{$template}/{$name}.json"));
+            $pages->withoutLegacyExport(function ($pages) use ($template, $name, $pageData, $toSections) {
+                $pages->createPage($template, $name);
+                $pages->savePage($template, $name, ['sections' => $toSections($pageData)]);
+            });
+            $this->line("Page {$template}/{$name}");
+        }
+    }
+
+    foreach (array_keys(App\Builder\Legacy::MENUS) as $menu) {
+        if ($force || ! is_file($menus->root("{$menu}.json"))) {
+            $menus->importLegacy($menu) && $this->line("Menu {$menu}");
+        }
+    }
+
+    $this->info('Done.');
+})->purpose('Bring the current page and menu files into the page and menu builder');

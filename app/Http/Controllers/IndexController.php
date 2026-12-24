@@ -102,6 +102,9 @@ class IndexController extends Controller
     {
         JsonStore::write(public_path('menu.json'), json_encode($request->input('body')));
 
+        // Keep the builder's copy of this menu in step with the old menu builder.
+        app(\App\Builder\MenuBuilder::class)->importLegacy('main');
+
         return response()->json(['saved' => true]);
     }
 
