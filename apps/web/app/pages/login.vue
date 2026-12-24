@@ -11,7 +11,7 @@ const busy = ref(false);
 onMounted(ensureCsrfCookie);
 
 // Where each kind of account goes after signing in.
-const next: Record<string, string> = { admin: '/admin', employee: '/account', client: '/account' };
+const next: Record<string, string> = { admin: '/admin', employee: '/account', business: '/account', client: '/account' };
 
 /** Laravel's "message" from an error answer read as text. */
 function laravelMessage(data: unknown): string {

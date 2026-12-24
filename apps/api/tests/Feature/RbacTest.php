@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Access\Permissions;
 use App\Access\Roles;
+use App\Support\Agreement;
 use App\Support\JsonStore;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
@@ -23,7 +24,7 @@ class RbacTest extends TestCase
             'tickets' => ['GET', '/api/tickets', ['super_admin', 'admin', 'support']],
             'enquiries' => ['GET', '/api/builder/enquiries', ['super_admin', 'admin', 'support']],
             'registrations' => ['GET', '/api/builder/registrations', ['super_admin', 'admin', 'support']],
-            'approve' => ['GET', '/employeeregistration/validate/1', ['super_admin', 'admin']],
+            'approve' => ['POST', '/api/builder/registrations/employee/1/approve', ['super_admin', 'admin']],
             'products' => ['GET', '/api/products', ['super_admin', 'admin', 'finance']],
             'invoice create' => ['POST', '/api/invoices', ['super_admin', 'admin', 'finance']],
             'billing' => ['GET', '/api/billing', ['super_admin', 'admin', 'finance']],
@@ -149,6 +150,7 @@ class RbacTest extends TestCase
         $this->flushSession();
         $this->withSession(['verified_email' => 'admin@example.com'])->postJson('/businessregistration', [
             'firstName' => 'A', 'email' => 'admin@example.com', 'password' => 'long-enough', 'mobile' => '99', 'signature' => $png,
+            'agree' => true, 'agreement_version' => Agreement::version(),
         ])->assertStatus(422)->assertJson(['message' => 'This email is already registered.']);
     }
 }

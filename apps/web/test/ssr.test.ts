@@ -220,11 +220,21 @@ describe('other screens', () => {
     });
 
     it('renders the registration and project forms', async () => {
-        expect(await $fetch<string>('/employeeregistration')).toContain('Employee sign up');
+        const signUp = await $fetch<string>('/employeeregistration');
+        expect(signUp).toContain('Employee sign up');
+        // The agreement is loaded with the page so it can be read before signing.
+        expect(signUp).toContain('Either side may end this agreement in writing.');
         expect(await $fetch<string>('/businessregistration')).toContain('Business registration');
         expect(await $fetch<string>('/businessproject')).toContain('Your business project');
         expect(await $fetch('/employeeregistration', { method: 'POST', body: {} })).toEqual({ posted: '/employeeregistration' });
         expect(await $fetch('/sendemail', { method: 'POST', body: {} })).toEqual({ posted: '/sendemail' });
+    });
+
+    it('lists sign-ups waiting for approval', async () => {
+        const html = await $fetch<string>('/builder/registrations', { headers: { cookie: 'stub_role=admin' } });
+        expect(html).toContain('Registrations');
+        expect(html).toContain('Bina Rao');
+        expect(html).toContain('Waiting');
     });
 
     it('asks visitors to sign in before the invoice screens', async () => {

@@ -116,6 +116,12 @@ function route(path: string, role: string | null): unknown | undefined {
             ? { role, kind: 'employee', account: { id: 2, name: 'Esha', email: 'esha@example.com', mobile: '99', validated: false }, project: { id: 2, name: 'GoldenGate migration' } }
             : undefined;
     }
+    if (path === '/api/agreement') return { version: 'abc123', title: 'Vendor agreement', clauses: [{ key: 'terminate', title: 'Right to terminate', text: 'Either side may end this agreement in writing.' }] };
+    if (path === '/api/builder/registrations') {
+        return role === 'admin'
+            ? { employee: [], business: [{ id: 1, kind: 'business', name: 'Bina Rao', email: 'bina@example.com', date: '24 Dec 2026', status: 'pending' }] }
+            : undefined;
+    }
     if (path === '/api/builder/site') return site;
     if (path === '/api/builder/menus/toolbar') return menu;
     if (path === '/api/builder/pages') {

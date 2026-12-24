@@ -4,6 +4,7 @@ use App\Http\Controllers\Builder\AccessController;
 use App\Http\Controllers\Builder\AdminController as DashboardController;
 use App\Http\Controllers\Builder\MenuController;
 use App\Http\Controllers\Builder\PageController;
+use App\Http\Controllers\Builder\RegistrationController;
 use App\Http\Controllers\EnquiryController;
 use App\Http\Controllers\IndexController;
 use App\Http\Controllers\InvoiceController;
@@ -19,6 +20,7 @@ Route::pattern('ticket', '[0-9]{6,12}');
 Route::pattern('enquiry', '[A-Za-z0-9-]{1,40}');
 Route::pattern('invoice', '[a-z0-9-]{1,40}');
 Route::pattern('product', '[a-z0-9-]{1,40}');
+Route::pattern('kind', 'employee|business');
 Route::pattern('role', '[a-z][a-z0-9_]{1,39}');
 Route::pattern('template', '[A-Za-z0-9_-]{1,80}');
 Route::pattern('name', '[A-Za-z0-9_-]{1,80}');
@@ -89,11 +91,13 @@ Route::controller(InvoiceController::class)->prefix('api')->group(function () {
     });
 });
 
-Route::controller(IndexController::class)->group(function () {
-    Route::get('/businessregistration/validate/{id}', 'validateBusiness')->middleware('can:registrations.approve');
-    Route::get('/employeeregistration/validate/{id}', 'validateEmployee')->middleware('can:registrations.approve');
-    Route::get('/businessregistration/show/{id}', 'showBusiness')->middleware('can:registrations.view');
-    Route::get('/employeeregistration/show/{id}', 'showEmployee')->middleware('can:registrations.view');
+Route::get('/api/agreement', [IndexController::class, 'agreement']);
+
+// Sign-ups: look at one, approve it or decline it (POST, with a reason when declining).
+Route::controller(RegistrationController::class)->prefix('api/builder/registrations/{kind}/{id}')->group(function () {
+    Route::get('/', 'show')->middleware('can:registrations.view');
+    Route::post('approve', 'approve')->middleware('can:registrations.approve');
+    Route::post('decline', 'decline')->middleware('can:registrations.approve');
 });
 
 /*

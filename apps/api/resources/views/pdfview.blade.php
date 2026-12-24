@@ -2,7 +2,7 @@
 <html lang="en" dir="ltr">
   <head>
     <meta charset="utf-8">
-    <title>hi</title>
+    <title>Vendor agreement</title>
     <style>
       .footer
       {
@@ -31,7 +31,7 @@
   </head>
   <body>
     <div class="header">
-      <img src="assets/agreement_header.png" class="image">
+      <img src="{{ public_path('assets/agreement_header.png') }}" class="image">
     </div>
     <hr>
     <div class="container">
@@ -60,11 +60,11 @@
       This agreement will be considered agreed and valid upon signature by both parties. All activities and services provided by the Vendor will be supervised by the Client’s staff as listed below and will be applicable to the following terms and conditions.
     </div>
     <div class="footer">
-      <img src="assets/agreement_footer.png">
+      <img src="{{ public_path('assets/agreement_footer.png') }}">
     </div>
     <div class="page-break"></div>
     <div class="header">
-      <img src="assets/agreement_header.png" class="image">
+      <img src="{{ public_path('assets/agreement_header.png') }}" class="image">
     </div>
     <hr>
     <div class="container">
@@ -76,109 +76,109 @@
       <br>
       Deliverables or Services to be supplied
       <br><br>
-      {{$description}}
+      {!! nl2br(e($description)) !!}
       <br><br>
       <h2 style="text-decoration: underline; text-align: center">RIGHT TO TERMINATE</h2>
       <br><br>
       <div style="white-space: pre-line">
-        {!! trans($terminate) !!}
+        {!! nl2br(e($terminate)) !!}
       </div>
     </div>
     <div class="footer">
-      <img src="assets/agreement_footer.png">
+      <img src="{{ public_path('assets/agreement_footer.png') }}">
     </div>
     <div class="page-break"></div>
     <div class="header">
-      <img src="assets/agreement_header.png" class="image">
+      <img src="{{ public_path('assets/agreement_header.png') }}" class="image">
     </div>
     <hr>
     <div class="container">
       <h3>Insurance</h3>
-      {{$insurance}}
+      {!! nl2br(e($insurance)) !!}
       <br><br>
       <h3>Failure to Maintain Coverage</h3>
-      {{$coverage}}
+      {!! nl2br(e($coverage)) !!}
       <br><br>
       <h3>Advance Payment</h3>
-      {{$advance}}
+      {!! nl2br(e($advance)) !!}
       <br><br>
       <h3>Failure to make Payment</h3>
-      {{$failure}}
+      {!! nl2br(e($failure)) !!}
       <br><br>
       <h2 style="text-align: center; text-decoration: underline">FEES</h2>
-      {{$fees}}
+      {!! nl2br(e($fees)) !!}
       <br><br>
     </div>
     <div class="footer">
-      <img src="assets/agreement_footer.png">
+      <img src="{{ public_path('assets/agreement_footer.png') }}">
     </div>
     <div class="page-break"></div>
     <div class="header">
-      <img src="assets/agreement_header.png" class="image">
+      <img src="{{ public_path('assets/agreement_header.png') }}" class="image">
     </div>
     <hr>
     <div class="container">
       <h3 style="text-align: center">Penalty</h3>
       <br>
-      {{$penalty}}
+      {!! nl2br(e($penalty)) !!}
       <br>
       <h1 style="text-decoration: underline">REPRESENTATIONS, WARRANTIES AND COVENANTS OF VENDOR</h1>
       <br>
-      {{$represent}}
+      {!! nl2br(e($represent)) !!}
       <br><br>
       <h3 style="text-align: center">INSPECTIONS</h3>
-      {{$inspections}}
+      {!! nl2br(e($inspections)) !!}
     </div>
     <div class="footer">
-      <img src="assets/agreement_footer.png">
+      <img src="{{ public_path('assets/agreement_footer.png') }}">
     </div>
     <div class="page-break"></div>
     <div class="header">
-      <img src="assets/agreement_header.png" class="image">
+      <img src="{{ public_path('assets/agreement_header.png') }}" class="image">
     </div>
     <hr>
     <div class="container">
       <h3 style="text-align: center">INDEMNIFICATION</h3>
-      {{$idemnification}}
+      {!! nl2br(e($idemnification)) !!}
       <br><br>
       <h3 style="text-align: center">CONFIDENTIALITY</h3>
-      {{$confidentiality}}
+      {!! nl2br(e($confidentiality)) !!}
     </div>
     <div class="footer">
-      <img src="assets/agreement_footer.png">
+      <img src="{{ public_path('assets/agreement_footer.png') }}">
     </div>
     <div class="page-break"></div>
     <div class="header">
-      <img src="assets/agreement_header.png" class="image">
+      <img src="{{ public_path('assets/agreement_header.png') }}" class="image">
     </div>
     <hr>
     <div class="container">
       <h3 style="text-align: center">EXCUSE OF PERFORMANCE</h3>
-      {{$excuse}}
+      {!! nl2br(e($excuse)) !!}
       <br><br>
       <h3 style="text-align: center">INDEPENDENT VENDORS</h3>
-      {{$vendor}}
+      {!! nl2br(e($vendor)) !!}
       <br><br>
       <h3 style="text-align: center">WAIVER</h3>
-      {{$waiver}}
+      {!! nl2br(e($waiver)) !!}
       <br><br>
       <h3 style="text-align: center">MISCELLANEOUS</h3>
-      {{$miscellaneous}}
+      {!! nl2br(e($miscellaneous)) !!}
     </div>
     <div class="footer">
-      <img src="assets/agreement_footer.png">
+      <img src="{{ public_path('assets/agreement_footer.png') }}">
     </div>
     <div class="page-break"></div>
     <div class="header">
-      <img src="assets/agreement_header.png" class="image">
+      <img src="{{ public_path('assets/agreement_header.png') }}" class="image">
     </div>
     <hr>
     <div class="container">
       <h3 style="text-align: center">SEVERABILITY</h3>
-      {{$severability}}
+      {!! nl2br(e($severability)) !!}
       <br><br>
       <h3 style="text-align: center">SUBCONTRACTS AND ASSIGNMENT</h3>
-      {{$subcontract}}
+      {!! nl2br(e($subcontract)) !!}
       <br><br>
       <h2 style="text-align: center; text-decoration: underline">BUSINESS NON-DISCLOSURE AGREEMENT (NDA)</h2>
       This Agreement made on this Wednesday day of   ...12th February  2019   (the ‘Effective Date’)
@@ -196,99 +196,99 @@
       <br><br>
     </div>
     <div class="footer">
-      <img src="assets/agreement_footer.png">
+      <img src="{{ public_path('assets/agreement_footer.png') }}">
     </div>
     <div class="page-break"></div>
     <div class="header">
-      <img src="assets/agreement_header.png" class="image">
+      <img src="{{ public_path('assets/agreement_header.png') }}" class="image">
     </div>
     <hr>
     <div class="container">
       <h2 style="text-decoration: underline">Now it is agreed as follows:</h2>
       <h5 style="text-decoration: underline">1.1 Definition:</h5>
-      {{$definition}}
+      {!! nl2br(e($definition)) !!}
     </div>
     <div class="footer">
-      <img src="assets/agreement_footer.png">
+      <img src="{{ public_path('assets/agreement_footer.png') }}">
     </div>
     <div class="page-break"></div>
     <div class="header">
-      <img src="assets/agreement_header.png" class="image">
+      <img src="{{ public_path('assets/agreement_header.png') }}" class="image">
     </div>
     <hr>
     <div class="container">
       <h5 style="text-decoration: underline">2.1 Non-Disclosure of Confidential Information:</h5>
-      {{$nondisclosure}}
+      {!! nl2br(e($nondisclosure)) !!}
       <br><br>
       <h5 style="text-decoration: underline">3.1 Use of Confidential Information:</h5>
-      {{$use}}
+      {!! nl2br(e($use)) !!}
       <br><br>
       <h5 style="text-decoration: underline">4.1 Permitted Disclosure of Confidential Information:</h5>
-      {{$permitted}}
+      {!! nl2br(e($permitted)) !!}
       <br><br>
     </div>
     <div class="footer">
-      <img src="assets/agreement_footer.png">
+      <img src="{{ public_path('assets/agreement_footer.png') }}">
     </div>
     <div class="page-break"></div>
     <div class="header">
-      <img src="assets/agreement_header.png" class="image">
+      <img src="{{ public_path('assets/agreement_header.png') }}" class="image">
     </div>
     <hr>
     <div class="container">
       <h5 style="text-decoration: underline">5.1 Copying and Return of Furnished Instruments:</h5>
-      {{$return}}
+      {!! nl2br(e($return)) !!}
       <br><br>
       <h5 style="text-decoration: underline">6.1 Non-Disclosure of Negotiations:</h5>
-      {{$negotiation}}
+      {!! nl2br(e($negotiation)) !!}
       <br><br>
       <h5 style="text-decoration: underline">7.1 Term and Termination:</h5>
-      {{$term}}
+      {!! nl2br(e($term)) !!}
       <br><br>
     </div>
     <div class="footer">
-      <img src="assets/agreement_footer.png">
+      <img src="{{ public_path('assets/agreement_footer.png') }}">
     </div>
     <div class="page-break"></div>
     <div class="header">
-      <img src="assets/agreement_header.png" class="image">
+      <img src="{{ public_path('assets/agreement_header.png') }}" class="image">
     </div>
     <hr>
     <div class="container">
       <h5 style="text-decoration: underline">8.1 Intellectual Property Rights:</h5>
-      {{$rights}}
+      {!! nl2br(e($rights)) !!}
       <br><br>
       <h5 style="text-decoration: underline">9.1 Future Agreements:</h5>
-      {{$future}}
+      {!! nl2br(e($future)) !!}
       <br><br>
       <h5 style="text-decoration: underline">10.1 Amendments:</h5>
-      {{$amendments}}
+      {!! nl2br(e($amendments)) !!}
       <br><br>
       <h5 style="text-decoration: underline">11.1 Severance:</h5>
-      {{$severance}}
+      {!! nl2br(e($severance)) !!}
       <br><br>
       <h5 style="text-decoration: underline">12.1 Governing Law::</h5>
-      {{$law}}
+      {!! nl2br(e($law)) !!}
     </div>
     <div class="footer">
-      <img src="assets/agreement_footer.png">
+      <img src="{{ public_path('assets/agreement_footer.png') }}">
     </div>
     <div class="page-break"></div>
     <div class="header">
-      <img src="assets/agreement_header.png" class="image">
+      <img src="{{ public_path('assets/agreement_header.png') }}" class="image">
     </div>
     <hr>
     <div class="container">
       <h5 style="text-decoration: underline">13.1 General:</h5>
-      {{$general}}
+      {!! nl2br(e($general)) !!}
       <br><br>
     </div>
     <div class="footer">
-      <img src="assets/agreement_footer.png">
+      <img src="{{ public_path('assets/agreement_footer.png') }}">
     </div>
     <div class="page-break"></div>
     <div class="header">
-      <img src="assets/agreement_header.png" class="image">
+      <img src="{{ public_path('assets/agreement_header.png') }}" class="image">
     </div>
     <hr>
     <div class="container">
@@ -310,14 +310,16 @@
       <br><br>
       Sign: <img src="{{$sign}}" alt="signature" class="signature">
       <br><br>
-      Name:
+      Name: {{ $name }}
       <br><br>
-      Address:
+      Address: {{ $address }}
       <br><br><br><br>
-      Date:
+      Date: {{ $accepted_on }}
+      <br><br>
+      <small>Accepted online on {{ $accepted_on }} from {{ $accepted_ip }}, agreement version {{ $agreement_version }}. Approved on {{ $approved_on }}.</small>
     </div>
     <div class="footer">
-      <img src="assets/agreement_footer.png">
+      <img src="{{ public_path('assets/agreement_footer.png') }}">
     </div>
   </body>
 </html>

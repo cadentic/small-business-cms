@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Mail\DemoEmail;
+use App\Support\Agreement;
 use App\Support\JsonStore;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Http;
@@ -64,7 +65,7 @@ class AuthTest extends TestCase
         ]]);
 
         $this->post('/login', ['email' => 'b@example.com', 'password' => 'secret-pass'])
-            ->assertOk()->assertSeeText('client');
+            ->assertOk()->assertSeeText('business');
 
         // The account dashboard shows the account without its password.
         $this->getJson('/api/account')
@@ -122,6 +123,7 @@ class AuthTest extends TestCase
         $this->withSession(['verified_email' => 'a@example.com'])->postJson('/employeeregistration', [
             'firstName' => 'A', 'lastName' => 'B', 'email' => 'a@example.com', 'password' => 'long-enough',
             'mobile' => '9999999999', 'signature' => $png,
+            'agree' => true, 'agreement_version' => Agreement::version(),
         ])->assertOk()->assertJsonMissingPath('password')->assertJson(['id' => 1, 'validated' => false]);
 
         $users = JsonStore::read(JsonStore::privatePath('employeeregistration/user.json'));

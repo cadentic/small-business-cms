@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Support\JsonStore;
 use Illuminate\Support\Facades\File;
 use Tests\TestCase;
 
@@ -27,25 +26,5 @@ class JsonStorageTest extends TestCase
         }
 
         parent::tearDown();
-    }
-
-    public function test_registration_approval_flow_uses_the_private_arrays(): void
-    {
-        JsonStore::write(JsonStore::privatePath('employeeregistration/user.json'), [
-            ['id' => 1, 'name' => 'E', 'email' => 'e@example.com', 'password' => 'x', 'validated' => false],
-        ]);
-        JsonStore::write(JsonStore::privatePath('employeeregistration/project.json'), [
-            ['id' => 1, 'name' => 'Website', 'description' => 'Build it'],
-        ]);
-
-        $this->asAdmin()->getJson('/employeeregistration/show/1')
-            ->assertOk()
-            ->assertJson(['email' => 'e@example.com', 'description' => 'Build it'])
-            ->assertJsonMissingPath('password');
-
-        $this->asAdmin()->get('/employeeregistration/validate/1')->assertOk();
-
-        $users = JsonStore::read(JsonStore::privatePath('employeeregistration/user.json'));
-        $this->assertTrue($users[0]->validated);
     }
 }

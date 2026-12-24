@@ -10,10 +10,8 @@ class AccessControlTest extends TestCase
     public static function adminGetRoutes(): array
     {
         return [
-            ['/businessregistration/validate/1'],
-            ['/employeeregistration/validate/1'],
-            ['/businessregistration/show/1'],
-            ['/employeeregistration/show/1'],
+            ['/api/builder/registrations/business/1'],
+            ['/api/builder/registrations/employee/1'],
         ];
     }
 

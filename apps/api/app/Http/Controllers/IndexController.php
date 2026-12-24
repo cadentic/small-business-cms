@@ -3,28 +3,18 @@
 namespace App\Http\Controllers;
 
 use App\Access\Accounts;
-use App\Mail\attachmail;
-use App\Mail\DemoEmail;
 use App\Services\Msg91;
+use App\Support\Agreement;
 use App\Support\JsonStore;
-use Barryvdh\DomPDF\Facade\Pdf;
+use App\Support\Notify;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Mail;
 use Intervention\Image\Drivers\Gd\Driver as GdDriver;
 use Intervention\Image\ImageManager;
 
 class IndexController extends Controller
 {
-    /** Agreement clauses read from public/json/agreement.json into the PDF view. */
-    private const AGREEMENT_KEYS = [
-        'terminate', 'insurance', 'coverage', 'advance', 'failure', 'fees', 'penalty', 'represent',
-        'idemnification', 'confidentiality', 'inspections', 'excuse', 'vendor', 'waiver', 'miscellaneous',
-        'severability', 'subcontract', 'definition', 'nondisclosure', 'use', 'permitted', 'return',
-        'negotiation', 'term', 'rights', 'future', 'amendments', 'severance', 'law', 'general',
-    ];
-
     /** Employee registration. */
     public function postLoginOne(Request $request)
     {
@@ -50,7 +40,14 @@ class IndexController extends Controller
             'lastName' => ['nullable', 'string', 'max:100'],
             'mobile' => ['required', 'string', 'max:20'],
             'signature' => ['required', 'string', 'regex:#^data:image/(png|jpeg);base64,#'],
-        ]);
+            'agree' => ['accepted'],
+            'agreement_version' => ['required', 'string'],
+        ], ['agree.accepted' => 'Read the agreement and tick that you accept it.']);
+
+        // They must have accepted the text that is current now, not an older one.
+        if (! hash_equals(Agreement::version(), (string) $request->input('agreement_version'))) {
+            return response()->json(['message' => 'The agreement changed while you were signing up. Please read it again.', 'agreement_version' => Agreement::version()], 409);
+        }
 
         $this->ensureVerified($request);
 
@@ -74,6 +71,13 @@ class IndexController extends Controller
             'role' => $role,
             'date' => now()->format('Y-m-d H:i:s'),
             'validated' => false,
+            // What they accepted, when and from where, in case the agreement is ever disputed.
+            'acceptance' => [
+                'version' => Agreement::version(),
+                'accepted_at' => now()->toIso8601String(),
+                'ip' => $request->ip(),
+                'user_agent' => substr((string) $request->userAgent(), 0, 300),
+            ],
         ]);
         $id = (int) $user['id'];
 
@@ -84,6 +88,10 @@ class IndexController extends Controller
 
         // The project form that follows belongs to this account.
         $request->session()->put("registered.{$folder}", $id);
+
+        Notify::staff('registrations.approve', 'New '.($role === 'business' ? 'business' : 'employee').' sign-up: '.$user['name'], [
+            "{$user['name']} <{$user['email']}> signed up and is waiting for approval.",
+        ], Notify::url('/builder/registrations'), 'Review sign-ups');
 
         unset($user['password']);
 
@@ -112,45 +120,16 @@ class IndexController extends Controller
     public function postLoginTwo(Request $request)
     {
         $id = $this->projectOwner($request, 'businessregistration');
-        $project = $this->saveProject($request, 'businessregistration', $id);
 
-        Mail::to(config('cms.business_approver'))->send(new DemoEmail(
-            'View: '.url('/businessregistration/show/'.$id).'<br>'.'Approve: '.url('/businessregistration/validate/'.$id)
-        ));
-
-        $users = JsonStore::read(JsonStore::privatePath('businessregistration/user.json'));
-        $owner = collect($users)->firstWhere('id', $id);
-
-        if ($owner) {
-            $agreement = JsonStore::read(JsonStore::publicPath('agreement.json'), new \stdClass);
-            $data = ['description' => $project['description']];
-
-            foreach (self::AGREEMENT_KEYS as $key) {
-                $data[$key] = $agreement->{$key} ?? '';
-            }
-
-            $data['name'] = $owner->name;
-            $data['address'] = $owner->street.', '.$owner->city.', '.$owner->country.' - '.$owner->pin;
-            $data['sign'] = JsonStore::privatePath("businessregistration/signatures/{$id}.png");
-
-            Pdf::loadView('pdfview', $data)->save(JsonStore::privatePath("businessregistration/{$id}.pdf"));
-            Mail::to($owner->email)->send(new attachmail($id));
-        }
-
-        return response()->json($project);
+        return response()->json($this->saveProject($request, 'businessregistration', $id));
     }
 
     /** Employee project details. */
     public function postLoginFour(Request $request)
     {
         $id = $this->projectOwner($request, 'employeeregistration');
-        $project = $this->saveProject($request, 'employeeregistration', $id);
 
-        Mail::to(config('cms.employee_approver'))->send(new DemoEmail(
-            'View: '.url('/employeeregistration/show/'.$id).'<br>'.'Approve: '.url('/employeeregistration/validate/'.$id)
-        ));
-
-        return response()->json($project);
+        return response()->json($this->saveProject($request, 'employeeregistration', $id));
     }
 
     /**
@@ -222,48 +201,6 @@ class IndexController extends Controller
         return 'false';
     }
 
-    public function validateBusiness(int $id)
-    {
-        $this->markValidated('businessregistration', $id);
-
-        return 'Business User Validated';
-    }
-
-    public function validateEmployee(int $id)
-    {
-        $this->markValidated('employeeregistration', $id);
-
-        return 'Employee Validated';
-    }
-
-    private function markValidated(string $folder, int $id): void
-    {
-        Accounts::change(array_search($folder, Accounts::FOLDERS, true), (string) $id, fn ($r) => ['validated' => true] + $r);
-    }
-
-    public function showBusiness(int $id)
-    {
-        return $this->showRegistration('businessregistration', $id);
-    }
-
-    public function showEmployee(int $id)
-    {
-        return $this->showRegistration('employeeregistration', $id);
-    }
-
-    private function showRegistration(string $folder, int $id)
-    {
-        $user = collect(JsonStore::read(JsonStore::privatePath("{$folder}/user.json")))->firstWhere('id', $id);
-        $project = collect(JsonStore::read(JsonStore::privatePath("{$folder}/project.json")))->firstWhere('id', $id);
-
-        abort_if(! $user && ! $project, 404);
-
-        $merged = array_merge((array) $user, (array) $project);
-        unset($merged['password']);
-
-        return response()->json((object) $merged);
-    }
-
     public function login(Request $request)
     {
         $request->validate([
@@ -299,7 +236,7 @@ class IndexController extends Controller
 
         return match ($account['kind']) {
             'staff' => 'admin',
-            'business' => 'client',
+            'business' => 'business',
             default => 'employee',
         };
     }
@@ -345,5 +282,10 @@ class IndexController extends Controller
             'account' => $user,
             'project' => $project ? collect((array) $project)->except(['password'])->all() : null,
         ]);
+    }
+
+    public function agreement()
+    {
+        return response()->json(Agreement::forScreen());
     }
 }

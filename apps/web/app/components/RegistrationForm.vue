@@ -16,6 +16,10 @@ const details = reactive({ firstName: '', lastName: '', businessName: '', cinNum
 const otp = ref('');
 const signature = ref('');
 const emailSent = ref(false);
+const agreed = ref(false);
+
+// The agreement they accept, with its version so the server knows which text it was.
+const { data: agreement, refresh: reloadAgreement } = await useAsyncData('agreement', () => api<{ version: string; title: string; clauses: { key: string; title: string; text: string }[] }>('/api/agreement'));
 
 const countryNames = countries.map((c: { name: string }) => c.name).sort();
 const emailOk = computed(() => /.+@.+\..+/.test(account.email));
@@ -34,8 +38,7 @@ async function run(action: () => Promise<void>) {
     try {
         await action();
     } catch (e: any) {
-        const errors = e?.data?.errors ? Object.values(e.data.errors).flat().join(' ') : null;
-        error.value = errors || e?.data?.message || (e?.status === 429 ? 'Too many tries. Please wait a minute.' : 'Something went wrong. Please try again.');
+        error.value = errorText(e);
     } finally {
         busy.value = false;
     }
@@ -69,13 +72,27 @@ const submit = () => run(async () => {
     const body: Record<string, unknown> = {
         firstName: details.firstName, lastName: details.lastName, email: account.email, password: account.password,
         country: details.country, mobile: details.mobile, street: details.street, city: details.city, pin: details.pin, signature: signature.value,
+        agree: agreed.value, agreement_version: agreement.value?.version,
     };
     if (props.kind === 'business') Object.assign(body, { businessName: details.businessName, cinNumber: details.cinNumber, taxNumber: details.taxNumber });
 
-    await post(props.kind === 'business' ? '/businessregistration' : '/employeeregistration', body);
+    try {
+        await post(props.kind === 'business' ? '/businessregistration' : '/employeeregistration', body);
+    } catch (e: any) {
+        // The agreement was changed while they were signing up: show the new text and ask again.
+        if (e?.status === 409) {
+            agreed.value = false;
+            await reloadAgreement();
+        }
+        throw e;
+    }
     window.location.href = props.kind === 'business' ? '/businessproject' : '/employeeproject';
 });
 </script>
+
+<style scoped>
+.cms-agreement { max-height: 320px; overflow-y: auto; border: 1px solid rgba(0, 0, 0, 0.15); border-radius: 6px; padding: 12px 16px; }
+</style>
 
 <template>
     <v-container class="py-10" style="max-width: 760px">
@@ -135,13 +152,22 @@ const submit = () => run(async () => {
             </template>
 
             <template v-else>
-                <h2 class="text-h6 mb-2">Signature</h2>
-                <p class="mb-4">Sign below with your mouse or finger. It is used on your agreement.</p>
+                <h2 class="text-h6 mb-2">{{ agreement?.title || 'Agreement' }}</h2>
+                <p class="mb-3">Please read the agreement before you sign. Your signature is added to it once your account is approved, and we email you a copy.</p>
+                <div class="cms-agreement mb-3" tabindex="0" aria-label="Agreement text">
+                    <section v-for="c in agreement?.clauses ?? []" :key="c.key" class="mb-3">
+                        <h3 class="text-subtitle-1 font-weight-bold">{{ c.title }}</h3>
+                        <p style="white-space: pre-line">{{ c.text }}</p>
+                    </section>
+                    <p v-if="!agreement?.clauses?.length">The agreement could not be loaded. Please try again later.</p>
+                </div>
+                <v-checkbox v-model="agreed" :disabled="!agreement?.clauses?.length" hide-details label="I have read the agreement and accept it." class="mb-2" />
+                <p class="mb-4">Sign below with your mouse or finger.</p>
                 <ClientOnly><SignaturePad v-model="signature" /></ClientOnly>
                 <div class="d-flex mt-4">
                     <v-btn variant="text" @click="step = 3">Back</v-btn>
                     <v-spacer />
-                    <v-btn color="primary" variant="flat" :loading="busy" :disabled="!signature" @click="submit">Create my account</v-btn>
+                    <v-btn color="primary" variant="flat" :loading="busy" :disabled="!signature || !agreed" @click="submit">Create my account</v-btn>
                 </div>
             </template>
         </v-card>
