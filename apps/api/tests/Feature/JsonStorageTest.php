@@ -4,7 +4,6 @@ namespace Tests\Feature;
 
 use App\Support\JsonStore;
 use Illuminate\Support\Facades\File;
-use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
 
 /**
@@ -42,47 +41,6 @@ class JsonStorageTest extends TestCase
 
         $this->assertFileExists(JsonStore::privatePath('invoice.json'));
         $this->assertFileDoesNotExist(public_path('json/invoice.json'));
-    }
-
-    public function test_enquiries_append_to_a_private_array(): void
-    {
-        $this->postJson('/enquiry', ['name' => 'A', 'email' => 'a@example.com', 'message' => 'Hi'])->assertOk();
-        $this->postJson('/enquiry', ['name' => 'B', 'email' => 'b@example.com', 'message' => 'Hello'])->assertOk();
-
-        $saved = JsonStore::read(JsonStore::privatePath('enquiry.json'));
-        $this->assertCount(2, $saved);
-        $this->assertSame('b@example.com', $saved[1]->email);
-    }
-
-    public function test_support_ticket_is_created_replied_to_and_updated(): void
-    {
-        Mail::fake();
-        $history = JsonStore::publicPath('contact-us-history.json');
-        $this->backup($history);
-        $before = glob(JsonStore::publicPath('tickets/*.json'));
-
-        $this->post('/contact-us', ['subject' => 'Printer', 'firstname' => 'A', 'lastname' => 'B', 'mail' => 'a@example.com'])
-            ->assertOk();
-
-        $tickets = JsonStore::read($history)->tickets;
-        $id = end($tickets)->ticket_number;
-        $ticketPath = JsonStore::publicPath("tickets/{$id}.json");
-        $this->backups[$ticketPath] = null; // a new file, removed after the test
-
-        // Admin reply, sent the way the admin panel sends it.
-        $thread = json_decode(file_get_contents($ticketPath), true);
-        $thread[] = ['reply' => '<p>On it</p>', 'replier' => 'admin'];
-        $this->asAdmin()->postJson('/save-to-json', ['to' => "/json/tickets/{$id}.json", 'ticket' => $thread])->assertOk();
-
-        // Customer follow-up.
-        $this->post("/contact/{$id}", ['assistance' => 'Still broken'])->assertOk();
-
-        $saved = json_decode(file_get_contents($ticketPath), true);
-        $this->assertCount(3, $saved);
-        $this->assertSame('client', $saved[0]['replier']);
-        $this->assertSame('admin', $saved[1]['replier']);
-        $this->assertSame('Still broken', $saved[2][0]['assistance']);
-        $this->assertNotContains($ticketPath, $before, 'An existing ticket file was reused.');
     }
 
     public function test_registration_approval_flow_uses_the_private_arrays(): void

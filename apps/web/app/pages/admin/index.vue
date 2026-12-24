@@ -1,5 +1,5 @@
 <script setup lang="ts">
-definePageMeta({ layout: 'builder' });
+definePageMeta({ layout: 'builder', permission: 'dashboard.view' });
 
 type Dashboard = {
     counts: Record<string, number>;
@@ -8,18 +8,21 @@ type Dashboard = {
 };
 
 const api = useLaravel();
+const { can } = await useMe();
 const { data } = await useAsyncData('admin:dashboard', () => api<Dashboard>('/api/builder/dashboard').catch(() => null));
-const { data: transactions } = await useAsyncData('admin:transactions', () => api<any[]>('/api/builder/transactions').catch(() => []));
+const { data: transactions } = await useAsyncData('admin:transactions', () => (can('transactions.view') ? api<any[]>('/api/builder/transactions').catch(() => []) : Promise.resolve([])));
 
 const c = computed(() => data.value?.counts ?? {});
-const cards = computed(() => [
-    { title: 'Pages', value: c.value.pages, note: c.value.drafts ? `${c.value.drafts} drafts` : 'All published', icon: 'mdi-file-document-multiple-outline', to: '/builder' },
-    { title: 'Shared sections', value: c.value.sections, note: `${c.value.menus ?? 0} menus`, icon: 'mdi-puzzle-outline', to: '/builder/sections' },
-    { title: 'Support tickets', value: c.value.tickets, note: `${c.value.open_tickets ?? 0} open`, icon: 'mdi-lifebuoy', to: '/builder/tickets' },
-    { title: 'Registrations', value: c.value.registrations, note: `${c.value.waiting ?? 0} waiting for approval`, icon: 'mdi-account-check-outline', to: '/builder/registrations' },
-    { title: 'Invoices', value: c.value.invoices, note: `Total ${(data.value?.invoice_total ?? 0).toLocaleString()}`, icon: 'mdi-receipt-text-outline', to: '/allinvoices' },
-    { title: 'Enquiries', value: c.value.enquiries, note: `${c.value.products ?? 0} products`, icon: 'mdi-email-outline', to: '/builder/enquiries' },
-]);
+const cards = computed(() =>
+    [
+        { title: 'Pages', value: c.value.pages, note: c.value.drafts ? `${c.value.drafts} drafts` : 'All published', icon: 'mdi-file-document-multiple-outline', to: '/builder', permission: 'pages.edit' },
+        { title: 'Shared sections', value: c.value.sections, note: `${c.value.menus ?? 0} menus`, icon: 'mdi-puzzle-outline', to: '/builder/sections', permission: 'pages.edit' },
+        { title: 'Support tickets', value: c.value.tickets, note: `${c.value.open_tickets ?? 0} open`, icon: 'mdi-lifebuoy', to: '/builder/tickets', permission: 'tickets.view' },
+        { title: 'Registrations', value: c.value.registrations, note: `${c.value.waiting ?? 0} waiting for approval`, icon: 'mdi-account-check-outline', to: '/builder/registrations', permission: 'registrations.view' },
+        { title: 'Invoices', value: c.value.invoices, note: `Total ${(data.value?.invoice_total ?? 0).toLocaleString()}`, icon: 'mdi-receipt-text-outline', to: '/allinvoices', permission: 'invoices.view' },
+        { title: 'Enquiries', value: c.value.enquiries, note: `${c.value.new_enquiries ?? 0} new`, icon: 'mdi-email-outline', to: '/builder/enquiries', permission: 'enquiries.view' },
+    ].filter((card) => can(card.permission)),
+);
 
 const txHeaders = [
     { title: 'Date', key: 'date' },
@@ -45,7 +48,7 @@ const txHeaders = [
         </v-row>
 
         <v-row class="mt-2">
-            <v-col cols="12" md="6">
+            <v-col v-if="can('registrations.view')" cols="12" md="6">
                 <v-card variant="outlined">
                     <v-card-title>Waiting for approval</v-card-title>
                     <v-list density="compact">
@@ -54,16 +57,16 @@ const txHeaders = [
                     </v-list>
                 </v-card>
             </v-col>
-            <v-col cols="12" md="6">
+            <v-col v-if="can('tickets.view')" cols="12" md="6">
                 <v-card variant="outlined">
                     <v-card-title>Latest support tickets</v-card-title>
                     <v-list density="compact">
-                        <v-list-item v-for="t in data?.recent.tickets ?? []" :key="t.id" :title="t.subject || `Ticket ${t.id}`" :subtitle="t.status" to="/builder/tickets" />
+                        <v-list-item v-for="t in data?.recent.tickets ?? []" :key="t.number" :title="t.subject || `Ticket ${t.number}`" :subtitle="t.status" :to="`/builder/tickets?open=${t.number}`" />
                         <v-list-item v-if="!data?.recent.tickets?.length" title="No tickets yet." />
                     </v-list>
                 </v-card>
             </v-col>
-            <v-col cols="12" md="6">
+            <v-col v-if="can('enquiries.view')" cols="12" md="6">
                 <v-card variant="outlined">
                     <v-card-title>Latest enquiries</v-card-title>
                     <v-list density="compact">
@@ -72,7 +75,7 @@ const txHeaders = [
                     </v-list>
                 </v-card>
             </v-col>
-            <v-col cols="12" md="6">
+            <v-col v-if="can('pages.edit')" cols="12" md="6">
                 <v-card variant="outlined">
                     <v-card-title>Recently edited pages</v-card-title>
                     <v-list density="compact">
@@ -88,9 +91,11 @@ const txHeaders = [
             </v-col>
         </v-row>
 
+        <template v-if="can('transactions.view')">
         <h2 class="text-h5 mt-8 mb-4">Transaction history</h2>
         <v-data-table :headers="txHeaders" :items="transactions ?? []" density="compact">
             <template #item.amount="{ item }">{{ item.currency }} {{ Number(item.amount).toLocaleString() }}</template>
         </v-data-table>
+        </template>
     </div>
 </template>

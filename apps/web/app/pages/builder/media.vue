@@ -1,5 +1,5 @@
 <script setup lang="ts">
-definePageMeta({ layout: 'builder' });
+definePageMeta({ layout: 'builder', permission: 'media.upload' });
 
 const media = useMedia();
 const { message } = useBuilder();

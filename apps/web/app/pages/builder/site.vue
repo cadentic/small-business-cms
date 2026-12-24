@@ -1,5 +1,5 @@
 <script setup lang="ts">
-definePageMeta({ layout: 'builder' });
+definePageMeta({ layout: 'builder', permission: 'site.edit' });
 
 const b = useBuilder();
 const { data: site } = await useAsyncData('builder:site', () => b.site());

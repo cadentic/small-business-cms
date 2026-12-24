@@ -20,23 +20,24 @@ class AccessControlTest extends TestCase
     #[DataProvider('adminGetRoutes')]
     public function test_admin_pages_need_an_admin_session(string $url): void
     {
-        $this->get($url)->assertRedirect('/login');
-        $this->withSession(['role' => 'employee'])->get($url)->assertRedirect('/login');
+        $this->get($url)->assertForbidden();
+        $this->withSession(['role' => 'employee'])->get($url)->assertForbidden();
     }
 
     public static function adminPostRoutes(): array
     {
         return [
             ['/product/add'],
-            ['/save-to-json'],
+            ['/invoice/create'],
             ['/api/builder/media'],
+            ['/api/tickets/123456789/reply'],
         ];
     }
 
     #[DataProvider('adminPostRoutes')]
     public function test_admin_writes_need_an_admin_session(string $url): void
     {
-        $this->post($url, [])->assertForbidden();
+        $this->postJson($url, [])->assertForbidden();
     }
 
     public static function adminApiRoutes(): array
@@ -47,6 +48,8 @@ class AccessControlTest extends TestCase
             ['/api/builder/enquiries'],
             ['/api/builder/transactions'],
             ['/api/builder/media'],
+            ['/api/builder/users'],
+            ['/api/builder/roles'],
         ];
     }
 
@@ -58,28 +61,21 @@ class AccessControlTest extends TestCase
         $this->asAdmin()->getJson($url)->assertOk();
     }
 
-    public function test_invoices_and_products_need_a_signed_in_user(): void
+    public function test_invoices_and_products_need_the_right_role(): void
     {
         $this->getJson('/invoices/all')->assertForbidden();
         $this->getJson('/products/all')->assertForbidden();
         $this->postJson('/invoice/create', ['data' => ['a' => 1]])->assertForbidden();
 
-        $this->withSession(['role' => 'business'])->getJson('/products/all')->assertOk()->assertExactJson([]);
+        $this->asCustomer()->getJson('/invoices/all')->assertOk()->assertExactJson([]);
+        $this->asCustomer()->getJson('/products/all')->assertForbidden();
+        $this->asStaff('finance')->getJson('/products/all')->assertOk();
     }
 
-    public function test_save_to_json_only_writes_ticket_files(): void
+    public function test_the_old_ticket_file_writer_is_gone(): void
     {
-        $this->asAdmin()->postJson('/save-to-json', [
-            'to' => '/shell.php',
-            'ticket' => ['x'],
-        ])->assertStatus(422);
-
-        $this->asAdmin()->postJson('/save-to-json', [
-            'to' => '/json/../index.php',
-            'ticket' => ['x'],
-        ])->assertStatus(422);
-
-        $this->assertFileDoesNotExist(public_path('shell.php'));
+        $this->asAdmin()->postJson('/save-to-json', ['to' => '/json/tickets/1.json', 'ticket' => ['x']])->assertNotFound();
+        $this->assertFileDoesNotExist(public_path('json/tickets/1.json'));
     }
 
     public function test_chat_bot_webhook_rejects_unsigned_requests(): void

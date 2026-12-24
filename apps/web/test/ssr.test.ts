@@ -133,14 +133,32 @@ describe('robots, sitemap and llms files', () => {
 });
 
 describe('builder screens', () => {
-    it('asks visitors who are not admins to sign in, and keeps the screens out of search', async () => {
-        const res = await fetch('/builder');
-        const html = await res.text();
+    it('sends visitors who are not signed in to the sign-in page, and keeps the screens out of search', async () => {
+        const res = await fetch('/builder', { redirect: 'manual' });
 
-        expect(res.status).toBe(200);
-        expect(html).toContain('Admins only');
-        expect(html).not.toContain('New page');
+        expect(res.status).toBe(302);
+        expect(res.headers.get('location')).toBe('/login?next=/builder');
         expect(res.headers.get('x-robots-tag')).toBe('noindex');
+    });
+
+    it('shows each staff role only its own screens', async () => {
+        const as = (role: string) => ({ headers: { cookie: `stub_role=${role}`, accept: 'text/html' } });
+
+        const editor = await $fetch<string>('/builder', as('editor'));
+        expect(editor).toContain('Shared sections');
+        expect(editor).not.toContain('Support tickets');
+        expect(editor).not.toContain('People and roles');
+
+        const tickets = await fetch('/builder/tickets', as('editor'));
+        expect(tickets.status).toBe(403);
+
+        const customer = await fetch('/builder', as('employee'));
+        expect(customer.status).toBe(403);
+
+        const admin = await $fetch<string>('/builder/tickets', as('admin'));
+        expect(admin).toContain('Support tickets');
+        expect(admin).toContain('People and roles');
+        expect(admin).toContain('#123456789 Printer');
     });
 });
 
@@ -148,7 +166,8 @@ describe('admin and account screens', () => {
     const as = (role: string) => ({ headers: { cookie: `stub_role=${role}`, accept: 'text/html' } });
 
     it('shows the dashboard with counts and transactions to admins only', async () => {
-        expect(await $fetch<string>('/admin')).toContain('Admins only');
+        const visitor = await fetch('/admin', { redirect: 'manual' });
+        expect(visitor.headers.get('location')).toBe('/login?next=/admin');
 
         const html = await $fetch<string>('/admin', as('admin'));
         expect(html).toContain('Dashboard');
@@ -175,7 +194,8 @@ describe('admin and account screens', () => {
         expect(res.status).toBe(301);
         expect(res.headers.get('location')).toBe('/account');
 
-        expect(await $fetch<string>('/account')).toContain('Please sign in');
+        const visitor = await fetch('/account', { redirect: 'manual' });
+        expect(visitor.headers.get('location')).toBe('/login?next=/account');
 
         const html = await $fetch<string>('/account', as('employee'));
         expect(html).toContain('Hello, Esha');
@@ -187,10 +207,11 @@ describe('admin and account screens', () => {
 describe('other screens', () => {
     it('renders the enquiry, tickets, ticket and search screens', async () => {
         expect(await $fetch<string>('/enquiry')).toContain('Enquiry Us');
-        expect(await $fetch<string>('/contact')).toContain('Printer');
+        expect(await $fetch<string>('/contact')).toContain('Sign in');
+        expect(await $fetch<string>('/contact', { headers: { cookie: 'stub_role=employee' } })).toContain('Printer');
 
-        const ticket = await $fetch<string>('/contact/5');
-        expect(ticket).toContain('Ticket 5');
+        const ticket = await $fetch<string>('/contact/123456789?token=abc');
+        expect(ticket).toContain('Ticket 123456789');
         expect(ticket).toContain('We are on it');
         expect(ticket).not.toContain('<b onclick');
 
@@ -207,19 +228,21 @@ describe('other screens', () => {
     });
 
     it('asks visitors to sign in before the invoice screens', async () => {
-        expect(await $fetch<string>('/createinvoice')).toContain('Please sign in');
-        expect(await $fetch<string>('/allinvoices')).toContain('Please sign in');
+        const create = await fetch('/createinvoice', { redirect: 'manual' });
+        expect(create.headers.get('location')).toBe('/login?next=/createinvoice');
+        const all = await fetch('/allinvoices', { redirect: 'manual' });
+        expect(all.headers.get('location')).toBe('/login?next=/allinvoices');
     });
 
     it('answers 404 for a ticket that does not exist', async () => {
-        const res = await fetch('/contact/77', { headers: { accept: 'text/html' } });
+        const res = await fetch('/contact/770000000', { headers: { accept: 'text/html' } });
         expect(res.status).toBe(404);
     });
 
     it('sends form posts on those screens to Laravel', async () => {
         expect(await $fetch('/enquiry', { method: 'POST', body: {} })).toEqual({ posted: '/enquiry' });
         expect(await $fetch('/login', { method: 'POST', body: {} })).toEqual({ posted: '/login' });
-        expect(await $fetch('/contact/5', { method: 'POST', body: {} })).toEqual({ posted: '/contact/5' });
+        expect(await $fetch('/contact/123456789', { method: 'POST', body: {} })).toEqual({ posted: '/contact/123456789' });
     });
 });
 

@@ -3,6 +3,7 @@ definePageMeta({ layout: 'site' });
 useSeoMeta({ title: 'Sign in', robots: 'noindex, nofollow' });
 
 const api = useLaravel();
+const route = useRoute();
 const form = reactive({ email: '', password: '' });
 const error = ref('');
 const busy = ref(false);
@@ -29,7 +30,9 @@ async function submit() {
         await ensureCsrfCookie();
         const answer = await api<string>('/login', { method: 'POST', body: form, responseType: 'text' });
         if (next[answer]) {
-            window.location.href = next[answer];
+            // Back to the screen that asked for a sign-in, if it's one of ours.
+            const back = typeof route.query.next === 'string' && /^\/(?!\/)/.test(route.query.next) ? route.query.next : null;
+            window.location.href = back ?? next[answer];
         } else {
             error.value = 'Invalid email or password, or your account has not been approved yet.';
         }

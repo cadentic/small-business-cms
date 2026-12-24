@@ -2,10 +2,13 @@
 
 namespace App\Http\Controllers\Builder;
 
+use App\Access\Access;
+use App\Access\Accounts;
 use App\Builder\MenuBuilder;
 use App\Builder\PageBuilder;
 use App\Http\Controllers\Controller;
 use App\Support\JsonStore;
+use App\Support\Tickets;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\File;
 
@@ -23,11 +26,11 @@ class AdminController extends Controller
     {
         $pages = collect($this->pages->pages());
         $registrations = $this->registrationLists();
-        $waiting = collect($registrations)->flatten(1)->filter(fn ($u) => ($u['validated'] ?? false) !== true);
+        $waiting = collect($registrations)->flatten(1)->filter(fn ($u) => ($u['status'] ?? 'pending') === 'pending');
         $invoices = collect($this->invoiceList());
-        $tickets = collect(JsonStore::read(JsonStore::publicPath('contact-us-history.json'), (object) [])->tickets ?? [])
-            ->map(fn ($t) => (array) $t);
+        $tickets = collect(Tickets::all());
         $enquiries = collect($this->enquiryList());
+        $can = fn (string $p) => Access::can($p);
 
         return response()->json([
             'counts' => [
@@ -36,19 +39,21 @@ class AdminController extends Controller
                 'sections' => count($this->pages->library()),
                 'menus' => count($this->menus->menus()),
                 'tickets' => $tickets->count(),
-                'open_tickets' => $tickets->filter(fn ($t) => strtolower((string) ($t['status'] ?? '')) !== 'closed')->count(),
+                'open_tickets' => $tickets->where('status', '!=', 'closed')->count(),
                 'registrations' => collect($registrations)->flatten(1)->count(),
                 'waiting' => $waiting->count(),
                 'invoices' => $invoices->count(),
                 'products' => count(JsonStore::read(JsonStore::privatePath('product.json'))),
                 'enquiries' => $enquiries->count(),
+                'new_enquiries' => $enquiries->where('status', 'new')->count(),
             ],
-            'invoice_total' => round($invoices->sum('total'), 2),
+            'invoice_total' => $can('invoices.view') ? round($invoices->sum('total'), 2) : null,
+            // Each list only for staff who may open it.
             'recent' => [
-                'pages' => $pages->sortByDesc('updated_at')->take(5)->values(),
-                'tickets' => $tickets->sortByDesc('id')->take(5)->values(),
-                'waiting' => $waiting->take(5)->values(),
-                'enquiries' => $enquiries->sortByDesc('date')->take(5)->values(),
+                'pages' => $can('pages.edit') ? $pages->sortByDesc('updated_at')->take(5)->values() : [],
+                'tickets' => $can('tickets.view') ? $tickets->take(5)->values() : [],
+                'waiting' => $can('registrations.view') ? $waiting->take(5)->values() : [],
+                'enquiries' => $can('enquiries.view') ? $enquiries->sortByDesc('date')->take(5)->values() : [],
             ],
         ]);
     }
@@ -57,11 +62,6 @@ class AdminController extends Controller
     public function registrations()
     {
         return response()->json($this->registrationLists());
-    }
-
-    public function enquiries()
-    {
-        return response()->json(collect($this->enquiryList())->sortByDesc('date')->values());
     }
 
     public function transactions()
@@ -91,15 +91,15 @@ class AdminController extends Controller
 
     private function registrationLists(): array
     {
-        $list = fn (string $folder) => collect(JsonStore::read(JsonStore::privatePath("{$folder}/user.json")))
-            ->map(fn ($u) => collect((array) $u)->except(['password', 'signature'])->all())->values()->all();
+        $all = collect(Accounts::all());
+        $list = fn (string $kind) => $all->where('kind', $kind)->map(fn ($a) => $a + ['validated' => $a['status'] === 'approved'])->values()->all();
 
-        return ['employee' => $list('employeeregistration'), 'business' => $list('businessregistration')];
+        return ['employee' => $list('employee'), 'business' => $list('business')];
     }
 
     private function enquiryList(): array
     {
-        return array_map(fn ($e) => (array) $e, JsonStore::read(JsonStore::privatePath('enquiry.json')));
+        return collect(JsonStore::readArray(JsonStore::privatePath('enquiry.json')))->map(fn ($e, $i) => $e + ['id' => "legacy-{$i}", 'status' => 'new'])->all();
     }
 
     /** Each invoice with its total (the form saves total_amount; older ones only have line totals). */

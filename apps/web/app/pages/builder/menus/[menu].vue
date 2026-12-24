@@ -2,7 +2,7 @@
 import { checkMenu } from '@sbcms/content-schema';
 import type { Menu } from '@sbcms/content-schema';
 
-definePageMeta({ layout: 'builder' });
+definePageMeta({ layout: 'builder', permission: 'menus.edit' });
 
 const id = String(useRoute().params.menu);
 const b = useBuilder();

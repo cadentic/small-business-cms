@@ -1,5 +1,5 @@
 <script setup lang="ts">
-definePageMeta({ layout: 'builder' });
+definePageMeta({ layout: 'builder', permission: 'registrations.view' });
 
 const api = useLaravel();
 const { message } = useBuilder();

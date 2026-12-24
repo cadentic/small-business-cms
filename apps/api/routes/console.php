@@ -1,10 +1,15 @@
 <?php
 
+use App\Access\Accounts;
+use App\Access\Permissions;
+use App\Access\Roles;
 use App\Builder\Legacy;
 use App\Builder\MenuBuilder;
 use App\Builder\PageBuilder;
 use App\Support\JsonStore;
+use App\Support\Tickets;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
@@ -13,7 +18,7 @@ use Illuminate\Support\Str;
 | Create an admin account, or change an admin's password.
 | The password is stored as a bcrypt hash in storage/app/private/admin.json.
 */
-Artisan::command('app:admin-user {email} {--name=} {--role=admin}', function (string $email) {
+Artisan::command('app:admin-user {email} {--name=} {--roles=super_admin : Comma-separated role ids}', function (string $email) {
     $password = $this->secret('Password for '.$email);
 
     if (strlen((string) $password) < 8) {
@@ -39,7 +44,8 @@ Artisan::command('app:admin-user {email} {--name=} {--role=admin}', function (st
             'email' => $email,
             'name' => $this->option('name') ?: $email,
             'password' => Hash::make($password),
-            'role' => $this->option('role'),
+            'role' => 'admin',
+            'roles' => array_values(array_filter(explode(',', (string) $this->option('roles')))),
         ];
     }
 
@@ -87,6 +93,81 @@ Artisan::command('app:move-private-data', function () {
         File::ensureDirectoryExists(JsonStore::privatePath());
         File::copy(database_path('sample-data/transaction_history.json'), JsonStore::privatePath('transaction_history.json'));
         $this->line('Added the sample transaction history.');
+    }
+
+    // Support tickets: from public/json (readable by anyone who guessed a number) to one
+    // private file per ticket, each with a secret link for the customer.
+    $history = JsonStore::readArray(JsonStore::publicPath('contact-us-history.json'));
+    $moved = 0;
+    foreach (File::glob(JsonStore::publicPath('tickets/*.json')) as $file) {
+        $number = basename($file, '.json');
+        $thread = JsonStore::readArray($file);
+        $first = $thread[0] ?? [];
+        $entry = collect($history['tickets'] ?? [])->first(fn ($t) => (string) ($t['ticket_number'] ?? '') === $number) ?? [];
+        $created = $entry['created_date'] ?? null;
+
+        if (! preg_match('/^\d{6,12}$/', $number) || Tickets::find($number)) {
+            continue;
+        }
+
+        $messages = [];
+        foreach ($thread as $i => $m) {
+            $m = is_array($m) && array_is_list($m) ? ($m[0] ?? []) : $m;
+            $staff = ($m['replier'] ?? '') === 'admin';
+            $body = $staff
+                ? trim(strip_tags((string) ($m['reply'] ?? '')))
+                : trim(implode("\n\n", array_filter([$m['details'] ?? null, $m['additional'] ?? null, $m['assistance'] ?? null, $m['informations'] ?? null, $m['documents'] ?? null, $m['contacts'] ?? null])));
+            $messages[] = ['id' => JsonStore::id(), 'from' => $staff ? 'staff' : 'customer', 'author' => $staff ? 'Support' : ($first['name'] ?? ''), 'at' => null, 'body' => $body];
+        }
+
+        $token = Str::random(40);
+        JsonStore::writePretty(Tickets::path($number), [
+            'number' => $number,
+            'token_hash' => hash('sha256', $token),
+            'token_enc' => Crypt::encryptString($token),
+            'subject' => $first['subject'] ?? ($entry['subject'] ?? ''),
+            'name' => $first['name'] ?? '',
+            'email' => $first['email'] ?? null,
+            'company' => $first['company'] ?? null,
+            'category' => $first['category'] ?? null,
+            'country' => $first['country'] ?? null,
+            'owner' => null,
+            'status' => strtolower((string) ($entry['status'] ?? '')) === 'closed' ? 'closed' : 'open',
+            'created_at' => $created,
+            'updated_at' => $created,
+            'closed_at' => $entry['closed_date'] ?? null ?: null,
+            'messages' => $messages,
+        ]);
+        File::delete($file);
+        $moved++;
+    }
+    if ($moved) {
+        $this->line("Moved {$moved} support tickets to the private data folder.");
+    }
+    if (is_file(JsonStore::publicPath('contact-us-history.json')) && isset($history['tickets'])) {
+        unset($history['tickets']);
+        JsonStore::writePretty(JsonStore::publicPath('contact-us-history.json'), $history);
+        $this->line('Took the ticket list out of contact-us-history.json (its titles stay).');
+    }
+
+    // The first admin accounts become super admins, as roles start.
+    $seeded = 0;
+    JsonStore::update(JsonStore::privatePath('admin.json'), function (array $admins) use (&$seeded) {
+        foreach ($admins as $i => $a) {
+            if (! isset($a['roles'])) {
+                $admins[$i]['roles'] = Accounts::roles('staff', $a);
+                $seeded++;
+            }
+        }
+
+        return $admins;
+    });
+    if ($seeded) {
+        $this->line("Gave {$seeded} admin accounts their roles (admins are super admins).");
+    }
+    if (! is_file(Roles::path())) {
+        JsonStore::writePretty(Roles::path(), Permissions::DEFAULT_ROLES);
+        $this->line('Created roles.json with the default roles.');
     }
 
     $emailOtp = JsonStore::publicPath('emailotp.json');

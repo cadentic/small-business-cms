@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Access\Accounts;
 use App\Mail\attachmail;
 use App\Mail\DemoEmail;
 use App\Services\Msg91;
@@ -54,18 +55,13 @@ class IndexController extends Controller
         $this->ensureVerified($request);
 
         $path = JsonStore::privatePath("{$folder}/user.json");
-        $json = JsonStore::read($path);
 
-        foreach ($json as $existing) {
-            if (strcasecmp($existing->email ?? '', $request->input('email')) === 0) {
-                return response()->json(['message' => 'This email is already registered.'], 422);
-            }
+        // One account per email, whether staff, employee or business.
+        if (Accounts::emailTaken((string) $request->input('email'))) {
+            return response()->json(['message' => 'This email is already registered.'], 422);
         }
 
-        $id = JsonStore::nextId($json);
-
-        $user = [
-            'id' => $id,
+        $user = JsonStore::append($path, [
             'name' => trim($request->input('firstName').' '.$request->input('lastName')),
             'email' => $request->input('email'),
             'password' => Hash::make($request->input('password')),
@@ -78,10 +74,8 @@ class IndexController extends Controller
             'role' => $role,
             'date' => now()->format('Y-m-d H:i:s'),
             'validated' => false,
-        ];
-
-        $json[] = $user;
-        JsonStore::write($path, $json);
+        ]);
+        $id = (int) $user['id'];
 
         $signature = JsonStore::privatePath("{$folder}/signatures/{$id}.png");
         File::ensureDirectoryExists(dirname($signature));
@@ -176,11 +170,14 @@ class IndexController extends Controller
     /** Adds the account's project, or replaces it when it already has one. */
     private function saveProject(Request $request, string $folder, int $id): array
     {
-        $path = JsonStore::privatePath("{$folder}/project.json");
-        $json = array_values(array_filter(JsonStore::read($path), fn ($p) => (int) ($p->id ?? 0) !== $id));
         $project = $this->projectFromRequest($request, $id);
-        $json[] = $project;
-        JsonStore::write($path, $json);
+
+        JsonStore::update(JsonStore::privatePath("{$folder}/project.json"), function (array $list) use ($id, $project) {
+            $list = array_values(array_filter($list, fn ($p) => (int) ($p['id'] ?? 0) !== $id));
+            $list[] = $project;
+
+            return $list;
+        });
 
         return $project;
     }
@@ -241,16 +238,7 @@ class IndexController extends Controller
 
     private function markValidated(string $folder, int $id): void
     {
-        $path = JsonStore::privatePath("{$folder}/user.json");
-        $json = JsonStore::read($path);
-
-        foreach ($json as $obj) {
-            if ((int) $obj->id === $id) {
-                $obj->validated = true;
-            }
-        }
-
-        JsonStore::write($path, $json);
+        Accounts::change(array_search($folder, Accounts::FOLDERS, true), (string) $id, fn ($r) => ['validated' => true] + $r);
     }
 
     public function showBusiness(int $id)
@@ -283,44 +271,37 @@ class IndexController extends Controller
             'password' => ['required', 'string', 'max:255'],
         ]);
 
-        $email = (string) $request->input('email');
-        $password = (string) $request->input('password');
+        $found = Accounts::byEmail((string) $request->input('email'));
 
-        foreach (JsonStore::read(JsonStore::privatePath('admin.json')) as $admin) {
-            if (hash_equals((string) $admin->email, $email) && Hash::check($password, (string) $admin->password)) {
-                $this->startSession($request, ['role' => $admin->role, 'name' => $admin->name, 'email' => $admin->email]);
-
-                return 'admin';
-            }
+        if (! $found || ! Hash::check((string) $request->input('password'), (string) ($found['record']['password'] ?? ''))) {
+            return response()->json(['message' => 'Wrong email or password.'], 422);
         }
 
-        $accounts = [
-            'employeeregistration' => 'employee',
-            'businessregistration' => 'client',
-        ];
+        $account = $found['account'];
 
-        foreach ($accounts as $folder => $answer) {
-            foreach (JsonStore::read(JsonStore::privatePath("{$folder}/user.json")) as $user) {
-                if (strcasecmp((string) $user->email, $email) === 0 && Hash::check($password, (string) $user->password)) {
-                    if ($user->validated !== true) {
-                        return response()->json(['message' => 'Your account has not been approved yet.'], 403);
-                    }
-
-                    $this->startSession($request, [
-                        'id' => (int) $user->id,
-                        'folder' => $folder,
-                        'role' => $user->role,
-                        'name' => $user->name,
-                        'email' => $user->email,
-                        'mobile' => $user->mobile,
-                    ]);
-
-                    return $answer;
-                }
-            }
+        if ($account['status'] === 'declined') {
+            return response()->json(['message' => 'Your registration was not approved.'], 403);
+        }
+        if ($account['status'] !== 'approved') {
+            return response()->json(['message' => 'Your account has not been approved yet.'], 403);
         }
 
-        return response()->json(['message' => 'Wrong email or password.'], 422);
+        $this->startSession($request, [
+            'account_ref' => $account['ref'],
+            // Kept for screens that only need the kind of account.
+            'role' => $account['kind'] === 'staff' ? 'admin' : $account['kind'],
+            'name' => $account['name'],
+            'email' => $account['email'],
+            'id' => $account['id'],
+            'folder' => Accounts::FOLDERS[$account['kind']] ?? null,
+            'mobile' => $found['record']['mobile'] ?? null,
+        ]);
+
+        return match ($account['kind']) {
+            'staff' => 'admin',
+            'business' => 'client',
+            default => 'employee',
+        };
     }
 
     private function startSession(Request $request, array $values): void

@@ -1,33 +1,34 @@
 <script setup lang="ts">
-const api = useLaravel();
-const { data: me } = await useAsyncData('builder:me', () => api<{ role: string | null; name: string | null; email?: string | null }>('/api/builder/me'));
+const { me, can } = await useMe();
 
 useHead({ title: 'Admin', meta: [{ name: 'robots', content: 'noindex, nofollow' }] });
 
 const nav = [
-    { to: '/admin', title: 'Dashboard', icon: 'mdi-view-dashboard-variant-outline' },
-    { to: '/builder', title: 'Pages', icon: 'mdi-file-document-multiple-outline' },
-    { to: '/builder/sections', title: 'Shared sections', icon: 'mdi-puzzle-outline' },
-    { to: '/builder/templates', title: 'Templates', icon: 'mdi-view-dashboard-outline' },
-    { to: '/builder/menus', title: 'Menus', icon: 'mdi-menu' },
-    { to: '/builder/media', title: 'Images and videos', icon: 'mdi-image-multiple-outline' },
-    { to: '/builder/site', title: 'Site and SEO', icon: 'mdi-earth' },
-    { to: '/builder/tickets', title: 'Support tickets', icon: 'mdi-lifebuoy' },
-    { to: '/builder/registrations', title: 'Registrations', icon: 'mdi-account-check-outline' },
-    { to: '/builder/enquiries', title: 'Enquiries', icon: 'mdi-email-outline' },
-    { to: '/builder/products', title: 'Products', icon: 'mdi-package-variant' },
-    { to: '/allinvoices', title: 'Invoices', icon: 'mdi-receipt-text-outline' },
+    { to: '/admin', title: 'Dashboard', icon: 'mdi-view-dashboard-variant-outline', permission: 'dashboard.view' },
+    { to: '/builder', title: 'Pages', icon: 'mdi-file-document-multiple-outline', permission: 'pages.edit' },
+    { to: '/builder/sections', title: 'Shared sections', icon: 'mdi-puzzle-outline', permission: 'pages.edit' },
+    { to: '/builder/templates', title: 'Templates', icon: 'mdi-view-dashboard-outline', permission: 'pages.edit' },
+    { to: '/builder/menus', title: 'Menus', icon: 'mdi-menu', permission: 'menus.edit' },
+    { to: '/builder/media', title: 'Images and videos', icon: 'mdi-image-multiple-outline', permission: 'media.upload' },
+    { to: '/builder/site', title: 'Site and SEO', icon: 'mdi-earth', permission: 'site.edit' },
+    { to: '/builder/tickets', title: 'Support tickets', icon: 'mdi-lifebuoy', permission: 'tickets.view' },
+    { to: '/builder/enquiries', title: 'Enquiries', icon: 'mdi-email-outline', permission: 'enquiries.view' },
+    { to: '/builder/registrations', title: 'Registrations', icon: 'mdi-account-check-outline', permission: 'registrations.view' },
+    { to: '/allinvoices', title: 'Invoices', icon: 'mdi-receipt-text-outline', permission: 'invoices.view' },
+    { to: '/builder/products', title: 'Products', icon: 'mdi-package-variant', permission: 'invoices.manage' },
+    { to: '/builder/users', title: 'People and roles', icon: 'mdi-account-key-outline', permission: 'users.manage' },
 ];
+const items = computed(() => nav.filter((n) => can(n.permission)));
 </script>
 
 <template>
     <v-app>
-        <template v-if="me?.role === 'admin'">
+        <template v-if="me?.staff">
             <v-navigation-drawer permanent width="240">
                 <v-list-item class="py-4" title="Admin" :subtitle="me.name || me.email || 'Signed in'" />
                 <v-divider />
                 <v-list nav density="comfortable">
-                    <v-list-item v-for="item in nav" :key="item.to" :to="item.to" :prepend-icon="item.icon" :title="item.title" exact />
+                    <v-list-item v-for="item in items" :key="item.to" :to="item.to" :prepend-icon="item.icon" :title="item.title" exact />
                 </v-list>
                 <template #append>
                     <v-list nav density="comfortable">
@@ -46,7 +47,7 @@ const nav = [
             <v-container class="py-16" style="max-width: 520px">
                 <v-card class="pa-6">
                     <v-card-title>Admins only</v-card-title>
-                    <v-card-text>Sign in with an admin account to open the admin screens.</v-card-text>
+                    <v-card-text>Sign in with a staff account to open the admin screens.</v-card-text>
                     <v-card-actions><v-btn color="primary" variant="flat" href="/login">Sign in</v-btn></v-card-actions>
                 </v-card>
             </v-container>

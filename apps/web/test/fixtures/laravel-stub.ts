@@ -74,7 +74,32 @@ const dashboard = {
 
 /** Requests that carry the cookie "stub_role=admin" (or "employee") act as signed in. */
 function route(path: string, role: string | null): unknown | undefined {
-    if (path === '/api/builder/me') return { role, name: role ? 'Stub user' : null };
+    if (path === '/api/builder/me') {
+        const permissions: Record<string, string[]> = {
+            admin: ['dashboard.view', 'pages.edit', 'tickets.view', 'tickets.reply', 'enquiries.view', 'registrations.view', 'invoices.view', 'transactions.view', 'users.manage'],
+            editor: ['dashboard.view', 'pages.edit'],
+            employee: ['own.account', 'own.invoices', 'own.tickets'],
+        };
+        return {
+            role: role === 'editor' ? 'admin' : role,
+            name: role ? 'Stub user' : null,
+            email: role ? `${role}@example.com` : null,
+            kind: role === 'employee' ? 'employee' : role ? 'staff' : null,
+            roles: role ? [role] : [],
+            permissions: permissions[role ?? ''] ?? [],
+            staff: role === 'admin' || role === 'editor',
+        };
+    }
+    if (path === '/api/tickets') return role ? [{ number: '123456789', subject: 'Printer', status: 'open', name: 'Asha', email: 'asha@example.com', created_at: '2026-12-24T10:00:00Z', updated_at: '2026-12-24T10:00:00Z', messages: 2 }] : undefined;
+    if (path === '/api/tickets/123456789') {
+        return {
+            number: '123456789', subject: 'Printer', status: 'answered', name: 'Asha', email: 'asha@example.com', created_at: '2026-12-24T10:00:00Z', updated_at: '2026-12-24T11:00:00Z', closed_at: null,
+            messages: [
+                { id: 'm1', from: 'customer', author: 'Asha', at: '2026-12-24T10:00:00Z', body: 'It jams' },
+                { id: 'm2', from: 'staff', author: 'Support', at: '2026-12-24T11:00:00Z', body: '<b onclick="x()">We are on it</b>' },
+            ],
+        };
+    }
     if (path === '/api/builder/dashboard') return role === 'admin' ? dashboard : undefined;
     if (path === '/api/builder/transactions') return role === 'admin' ? [{ date: '29 Jan 2020', type: 'Milestone payment', user: 'S', project: 'Test', currency: 'INR', amount: 400 }] : undefined;
     if (path === '/api/account') {
@@ -91,8 +116,7 @@ function route(path: string, role: string | null): unknown | undefined {
     if (match) return pages[`${match[1]}/${match[2]}`];
     if (path === '/hello-from-laravel') return { from: 'laravel' };
     if (path === '/json/enquiry-component.json') return { title: 'Enquiry Us', fields: [{ model: 'name', label: 'Name' }, { model: 'email', label: 'Email' }, { model: 'message', label: 'Message' }] };
-    if (path === '/json/contact-us-history.json') return { title: 'My tickets', tickets: [{ ticket_number: 5, subject: 'Printer', status: 'Open', created_date: '24/12/2026', closed_date: '' }] };
-    if (path === '/json/tickets/5.json') return [{ name: 'Asha', subject: 'Printer', details: 'It jams', replier: 'client' }, { reply: '<b onclick="x()">We are on it</b>', replier: 'admin' }];
+    if (path === '/json/contact-us-history.json') return { title: 'My tickets' };
     if (path === '/json/popular_answers.json') return { title: 'Popular question', items: [{ title: 'Orders', content: 'How to place an order', link: 'https://example.com/order' }] };
 
     return undefined;

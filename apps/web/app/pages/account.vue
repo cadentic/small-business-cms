@@ -1,5 +1,5 @@
 <script setup lang="ts">
-definePageMeta({ layout: 'site' });
+definePageMeta({ layout: 'site', permission: 'own.account' });
 useSeoMeta({ title: 'Your account', robots: 'noindex, nofollow' });
 
 type Account = {

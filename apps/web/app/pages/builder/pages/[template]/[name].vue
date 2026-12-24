@@ -3,7 +3,7 @@ import { VueDraggable } from 'vue-draggable-plus';
 import { pagePath } from '@sbcms/content-schema';
 import type { Page, PageSection, SharedSection } from '@sbcms/content-schema';
 
-definePageMeta({ layout: 'builder' });
+definePageMeta({ layout: 'builder', permission: 'pages.edit' });
 
 const route = useRoute();
 const template = String(route.params.template);

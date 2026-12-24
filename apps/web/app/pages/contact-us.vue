@@ -9,7 +9,7 @@ const api = useLaravel();
 // Attachments are not uploaded yet, so the file field is left out.
 const fields = computed(() => (content.value.content?.fields ?? []).filter((f) => f.type !== 'file'));
 const form = reactive<Record<string, string>>({});
-const created = ref('');
+const created = ref<{ number: string; link: string } | null>(null);
 const error = ref('');
 onMounted(ensureCsrfCookie);
 
@@ -17,7 +17,7 @@ async function submit() {
     error.value = '';
     try {
         await ensureCsrfCookie();
-        created.value = await api<string>('/contact-us', { method: 'POST', body: form, responseType: 'text' });
+        created.value = await api<{ number: string; link: string }>('/contact-us', { method: 'POST', body: form });
     } catch (e: any) {
         error.value = e?.data?.message || 'The ticket could not be created. Please fill in the required fields.';
     }
@@ -28,7 +28,10 @@ async function submit() {
     <v-container class="py-12" style="max-width: 820px">
         <h1 class="text-h4 mb-2">{{ content.title || 'New ticket' }}</h1>
         <h2 class="text-h6 mb-6">{{ content.content?.title }}</h2>
-        <v-alert v-if="created" type="success" variant="tonal">Your ticket has been created. <NuxtLink to="/contact">See your tickets</NuxtLink></v-alert>
+        <v-alert v-if="created" type="success" variant="tonal">
+            Your ticket {{ created.number }} has been created. We've emailed you a link to it.
+            <a :href="created.link">Open the ticket</a>
+        </v-alert>
         <v-form v-else @submit.prevent="submit">
             <template v-for="f in fields" :key="f.model">
                 <v-textarea v-if="f.type === 'textarea'" v-model="form[f.model]" :label="plain(f.label)" variant="outlined" rows="4" :required="f.required" />

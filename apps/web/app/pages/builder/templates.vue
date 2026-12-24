@@ -2,7 +2,7 @@
 import { VueDraggable } from 'vue-draggable-plus';
 import type { PageSection, Template } from '@sbcms/content-schema';
 
-definePageMeta({ layout: 'builder' });
+definePageMeta({ layout: 'builder', permission: 'pages.edit' });
 
 const b = useBuilder();
 const { data: templates } = await useAsyncData('builder:templates', () => b.templates());

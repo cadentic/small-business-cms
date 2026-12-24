@@ -1,5 +1,5 @@
 <script setup lang="ts">
-definePageMeta({ layout: 'builder' });
+definePageMeta({ layout: 'builder', permission: 'menus.edit' });
 
 const b = useBuilder();
 const { data: menus } = await useAsyncData('builder:menus', () => b.menus());

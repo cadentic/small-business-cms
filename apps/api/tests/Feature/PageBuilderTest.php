@@ -259,8 +259,8 @@ class PageBuilderTest extends TestCase
 
     public function test_me_reports_the_signed_in_role(): void
     {
-        $this->getJson('/api/builder/me')->assertExactJson(['role' => null, 'name' => null, 'email' => null]);
-        $this->asAdmin()->getJson('/api/builder/me')->assertJson(['role' => 'admin']);
+        $this->getJson('/api/builder/me')->assertJson(['role' => null, 'roles' => [], 'permissions' => []]);
+        $this->asAdmin()->getJson('/api/builder/me')->assertJson(['role' => 'admin', 'roles' => ['super_admin'], 'staff' => true]);
     }
 
     public function test_admins_can_list_registrations_without_passwords(): void

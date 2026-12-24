@@ -1,63 +1,112 @@
 <script setup lang="ts">
-definePageMeta({ layout: 'builder' });
+definePageMeta({ layout: 'builder', permission: 'tickets.view' });
 
 const api = useLaravel();
+const { can } = await useMe();
 const { message } = useBuilder();
-const { data: history } = await useAsyncData('builder:tickets', () => api<{ tickets?: any[] }>('/json/contact-us-history.json').catch(() => ({ tickets: [] })));
+const route = useRoute();
+const { data: tickets, refresh } = await useAsyncData('builder:tickets', () => api<TicketSummary[]>('/api/tickets').catch(() => []));
 
-const tickets = computed(() => [...(history.value?.tickets ?? [])].reverse());
-const openId = ref<string | number | null>(null);
-const thread = ref<any[]>([]);
+const filter = ref<string>('not closed');
+const shown = computed(() => (tickets.value ?? []).filter((t) => (filter.value === 'all' ? true : filter.value === 'not closed' ? t.status !== 'closed' : t.status === filter.value)));
+const open = ref<Ticket | null>(null);
 const reply = ref('');
+const nextStatus = ref('answered');
+const busy = ref(false);
 
-async function open(id: string | number) {
-    openId.value = id;
-    thread.value = await api<any[]>(`/json/tickets/${id}.json`, { query: { t: Date.now() } }).catch(() => []);
+async function show(number: string) {
+    open.value = await api<Ticket>(`/api/tickets/${number}`).catch(() => null);
+    nextStatus.value = 'answered';
 }
 
-const entries = computed(() => thread.value.map((e: any) => (Array.isArray(e) ? e[0] : e)).filter(Boolean));
-
-// Saved the same way the old admin panel saved replies: the whole thread with the reply added.
 async function send() {
-    if (!openId.value || !reply.value.trim()) return;
+    if (!open.value || !reply.value.trim()) return;
+    busy.value = true;
     await ensureCsrfCookie();
-    const next = [...thread.value, { reply: reply.value.trim(), replier: 'admin' }];
     try {
-        await api('/save-to-json', { method: 'POST', body: { to: `/json/tickets/${openId.value}.json`, ticket: next } });
-        thread.value = next;
+        open.value = await api<Ticket>(`/api/tickets/${open.value.number}/reply`, { method: 'POST', body: { message: reply.value.trim(), status: nextStatus.value } });
         reply.value = '';
-        message.value = { text: 'Reply saved.', color: 'success' };
+        message.value = { text: 'Reply sent. The customer has been emailed.', color: 'success' };
+        await refresh();
     } catch {
-        message.value = { text: 'The reply could not be saved.', color: 'error' };
+        message.value = { text: 'The reply could not be sent.', color: 'error' };
+    } finally {
+        busy.value = false;
     }
 }
+
+async function setStatus(status: string) {
+    if (!open.value) return;
+    await ensureCsrfCookie();
+    open.value = await api<Ticket>(`/api/tickets/${open.value.number}/status`, { method: 'PUT', body: { status } }).catch(() => open.value);
+    await refresh();
+}
+
+onMounted(() => {
+    if (typeof route.query.open === 'string') show(route.query.open);
+});
 </script>
 
 <template>
     <div>
-        <h1 class="text-h4 mb-6">Support tickets</h1>
+        <div class="d-flex align-center mb-6">
+            <h1 class="text-h4">Support tickets</h1>
+            <v-spacer />
+            <v-btn-toggle v-model="filter" mandatory density="compact" variant="outlined">
+                <v-btn value="not closed">Open</v-btn>
+                <v-btn value="customer replied">Waiting on us</v-btn>
+                <v-btn value="closed">Closed</v-btn>
+                <v-btn value="all">All</v-btn>
+            </v-btn-toggle>
+        </div>
         <v-row>
             <v-col cols="12" md="5">
                 <v-list border rounded lines="two">
                     <v-list-item
-                        v-for="t in tickets"
-                        :key="t.ticket_number"
-                        :title="`#${t.ticket_number} ${t.subject}`"
-                        :subtitle="`${t.status} · ${t.created_date}`"
-                        :active="openId === t.ticket_number"
-                        @click="open(t.ticket_number)"
-                    />
+                        v-for="t in shown"
+                        :key="t.number"
+                        :title="`#${t.number} ${t.subject}`"
+                        :subtitle="`${t.name || t.email} · ${when(t.updated_at)}`"
+                        :active="open?.number === t.number"
+                        @click="show(t.number)"
+                    >
+                        <template #append><v-chip :color="statusColor(t.status)" size="x-small">{{ t.status }}</v-chip></template>
+                    </v-list-item>
+                    <v-list-item v-if="!shown.length" title="No tickets here." />
                 </v-list>
             </v-col>
-            <v-col v-if="openId" cols="12" md="7">
+            <v-col v-if="open" cols="12" md="7">
                 <v-card class="pa-4">
-                    <h2 class="text-h6 mb-4">Ticket {{ openId }}</h2>
-                    <v-sheet v-for="(e, i) in entries" :key="i" border rounded class="pa-3 mb-2" :color="e.replier === 'admin' ? 'blue-lighten-5' : undefined">
-                        <div class="text-caption mb-1">{{ e.replier === 'admin' ? 'Support' : e.name || 'Customer' }}<span v-if="e.email"> · {{ e.email }}</span></div>
-                        <div>{{ plain(e.reply || e.content || e.details || e.informations || e.subject) }}</div>
+                    <div class="d-flex align-center flex-wrap ga-2 mb-1">
+                        <h2 class="text-h6">#{{ open.number }} {{ open.subject }}</h2>
+                        <v-spacer />
+                        <v-select
+                            v-if="can('tickets.reply')"
+                            :model-value="open.status"
+                            :items="TICKET_STATUSES"
+                            density="compact"
+                            variant="outlined"
+                            hide-details
+                            style="max-width: 200px"
+                            @update:model-value="setStatus"
+                        />
+                    </div>
+                    <p class="text-caption mb-4">{{ open.name }} · <a :href="`mailto:${open.email}`">{{ open.email }}</a><span v-if="open.company"> · {{ open.company }}</span></p>
+                    <v-sheet v-for="m in open.messages" :key="m.id" border rounded class="pa-3 mb-2" :color="m.from === 'staff' ? 'blue-lighten-5' : undefined">
+                        <div class="text-caption mb-1">{{ m.from === 'staff' ? m.author || 'Support' : m.author || 'Customer' }} <span v-if="m.at">· {{ when(m.at) }}</span></div>
+                        <div style="white-space: pre-line">{{ m.body }}</div>
+                        <div v-if="m.files?.length" class="mt-2 d-flex flex-wrap ga-2">
+                            <v-chip v-for="f in m.files" :key="f.url" :href="f.url" prepend-icon="mdi-paperclip" size="small">{{ f.name }}</v-chip>
+                        </div>
                     </v-sheet>
-                    <v-textarea v-model="reply" label="Reply" rows="3" auto-grow variant="outlined" class="mt-4" />
-                    <div class="d-flex"><v-spacer /><v-btn color="primary" variant="flat" :disabled="!reply.trim()" @click="send">Send reply</v-btn></div>
+                    <template v-if="can('tickets.reply')">
+                        <v-textarea v-model="reply" label="Reply to the customer" rows="3" auto-grow variant="outlined" class="mt-4" />
+                        <div class="d-flex align-center ga-2">
+                            <v-select v-model="nextStatus" :items="TICKET_STATUSES" label="Then set the ticket to" density="compact" variant="outlined" hide-details style="max-width: 240px" />
+                            <v-spacer />
+                            <v-btn color="primary" variant="flat" :loading="busy" :disabled="!reply.trim()" @click="send">Send reply</v-btn>
+                        </div>
+                    </template>
                 </v-card>
             </v-col>
         </v-row>

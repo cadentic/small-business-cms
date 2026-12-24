@@ -1,61 +1,66 @@
 <script setup lang="ts">
-definePageMeta({ layout: 'site', validate: (route) => /^[0-9]{1,12}$/.test(String(route.params.id)) });
+definePageMeta({ layout: 'site', validate: (route) => /^[0-9]{6,12}$/.test(String(route.params.id)) });
 
-const id = String(useRoute().params.id);
+const route = useRoute();
+const id = String(route.params.id);
+// Guests open their ticket with the secret link from our email.
+const token = typeof route.query.token === 'string' ? route.query.token : undefined;
 const api = useLaravel();
-const { data: thread, refresh } = await useAsyncData(`ticket:${id}`, () => api<any[]>(`/json/tickets/${id}.json`).catch(() => null));
-if (!thread.value) throw createError({ statusCode: 404, statusMessage: 'Ticket not found' });
+const { data: ticket, refresh } = await useAsyncData(`ticket:${id}`, () => api<Ticket>(`/api/tickets/${id}`, { query: token ? { token } : {} }).catch(() => null));
+if (!ticket.value) throw createError({ statusCode: 404, statusMessage: 'Ticket not found' });
 
-useSeoMeta({ title: `Ticket ${id}`, robots: 'noindex' });
+useSeoMeta({ title: `Ticket ${id}`, robots: 'noindex, nofollow' });
 
-// Each entry is either a message object or, for customer updates, a list holding one.
-const entries = computed(() => (thread.value ?? []).map((e: any) => (Array.isArray(e) ? e[0] : e)).filter(Boolean));
-const subject = computed(() => entries.value[0]?.subject ?? '');
-
-const form = reactive({ assistance: '', informations: '', contacts: '' });
+const message = ref('');
 const saved = ref(false);
 const error = ref('');
+const busy = ref(false);
 onMounted(ensureCsrfCookie);
 
 async function submit() {
     error.value = '';
+    busy.value = true;
     try {
         await ensureCsrfCookie();
-        await api(`/contact/${id}`, { method: 'POST', body: form, responseType: 'text' });
+        ticket.value = await api<Ticket>(`/contact/${id}`, { method: 'POST', body: { message: message.value }, query: token ? { token } : {} });
         saved.value = true;
-        Object.assign(form, { assistance: '', informations: '', contacts: '' });
-        await refresh();
+        message.value = '';
     } catch {
-        error.value = 'Your update could not be saved.';
+        error.value = 'Your message could not be added.';
+    } finally {
+        busy.value = false;
     }
 }
 </script>
 
 <template>
-    <v-container class="py-12" style="max-width: 900px">
+    <v-container v-if="ticket" class="py-12" style="max-width: 900px">
         <NuxtLink to="/contact">Back to my tickets</NuxtLink>
-        <h1 class="text-h4 my-4">Ticket {{ id }}<span v-if="subject">: {{ subject }}</span></h1>
+        <div class="d-flex align-center flex-wrap ga-2 my-4">
+            <h1 class="text-h4">Ticket {{ id }}: {{ ticket.subject }}</h1>
+            <v-chip :color="statusColor(ticket.status)">{{ ticket.status }}</v-chip>
+        </div>
 
-        <v-card v-for="(entry, i) in entries" :key="i" class="mb-3" :color="entry.replier === 'admin' ? 'blue-lighten-5' : undefined" variant="flat" border>
-            <v-card-subtitle class="pt-3">{{ entry.replier === 'admin' ? 'Support replied' : entry.name || 'You' }}</v-card-subtitle>
-            <v-card-text>
-                <p v-if="entry.reply || entry.content">{{ plain(entry.reply || entry.content) }}</p>
-                <p v-if="entry.details">{{ entry.details }}</p>
-                <p v-if="entry.informations">{{ entry.informations }}</p>
-                <p v-if="entry.assistance" class="text-caption">Assistance: {{ entry.assistance }}</p>
+        <v-card v-for="m in ticket.messages" :key="m.id" class="mb-3" :color="m.from === 'staff' ? 'blue-lighten-5' : undefined" variant="flat" border>
+            <v-card-subtitle class="pt-3">{{ m.from === 'staff' ? `${m.author || 'Support'} (support)` : m.author || 'You' }} <span v-if="m.at">· {{ when(m.at) }}</span></v-card-subtitle>
+            <v-card-text style="white-space: pre-line">
+                {{ m.body }}
+                <p v-if="m.additional" class="mt-2 text-medium-emphasis">{{ m.additional }}</p>
+                <div v-if="m.files?.length" class="mt-2 d-flex flex-wrap ga-2">
+                    <v-chip v-for="f in m.files" :key="f.url" :href="token ? `${f.url}?token=${token}` : f.url" prepend-icon="mdi-paperclip" size="small">{{ f.name }}</v-chip>
+                </div>
             </v-card-text>
         </v-card>
 
-        <v-card class="pa-4 mt-6">
-            <h2 class="text-h6 mb-4">Update this ticket</h2>
-            <v-alert v-if="saved" type="success" variant="tonal" density="compact" class="mb-4">Your update was added.</v-alert>
+        <v-card v-if="ticket.status !== 'closed'" class="pa-4 mt-6">
+            <h2 class="text-h6 mb-4">Add to this ticket</h2>
+            <v-alert v-if="saved" type="success" variant="tonal" density="compact" class="mb-4">Your message was added. We'll email you when support answers.</v-alert>
             <v-form @submit.prevent="submit">
-                <v-select v-model="form.assistance" :items="['Need more help', 'Issue solved', 'Close the ticket']" label="What do you need?" variant="outlined" />
-                <v-textarea v-model="form.informations" label="Add information to your ticket" variant="outlined" rows="3" required />
-                <v-text-field v-model="form.contacts" label="Additional contacts (emails)" variant="outlined" />
+                <v-textarea v-model="message" label="Your message" variant="outlined" rows="4" auto-grow required />
                 <v-alert v-if="error" type="error" variant="tonal" density="compact" class="mb-4">{{ error }}</v-alert>
-                <v-btn type="submit" color="success" variant="flat">Update</v-btn>
+                <v-btn type="submit" color="primary" variant="flat" :loading="busy" :disabled="!message.trim()">Send</v-btn>
             </v-form>
         </v-card>
+        <v-alert v-else type="info" variant="tonal" class="mt-6">This ticket is closed. <NuxtLink to="/contact-us">Open a new ticket</NuxtLink> if you need more help.</v-alert>
     </v-container>
 </template>

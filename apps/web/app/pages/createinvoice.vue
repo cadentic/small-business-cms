@@ -1,5 +1,5 @@
 <script setup lang="ts">
-definePageMeta({ layout: 'site' });
+definePageMeta({ layout: 'site', permission: 'invoices.manage' });
 useSeoMeta({ title: 'New invoice', robots: 'noindex' });
 
 const role = await useSignedIn();

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { NAME, pagePath } from '@sbcms/content-schema';
 
-definePageMeta({ layout: 'builder' });
+definePageMeta({ layout: 'builder', permission: 'pages.edit' });
 
 const b = useBuilder();
 const { data: pages, refresh } = await useAsyncData('builder:pages', () => b.pages().catch(() => []));

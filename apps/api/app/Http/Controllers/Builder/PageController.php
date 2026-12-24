@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Builder;
 
+use App\Access\Access;
 use App\Builder\PageBuilder;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
@@ -196,6 +197,6 @@ class PageController extends Controller
 
     private function isAdmin(Request $request): bool
     {
-        return $request->hasSession() && $request->session()->get('role') === 'admin';
+        return Access::can('pages.edit', $request);
     }
 }

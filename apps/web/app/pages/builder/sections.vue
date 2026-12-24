@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { SharedSection } from '@sbcms/content-schema';
 
-definePageMeta({ layout: 'builder' });
+definePageMeta({ layout: 'builder', permission: 'pages.edit' });
 
 const b = useBuilder();
 const { data: library, refresh } = await useAsyncData('builder:library', () => b.library());
