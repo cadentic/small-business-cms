@@ -142,6 +142,12 @@ Route::middleware('role:admin')->group(function () {
 | Page and menu builder API (JSON). Reads are public, writes need an admin session.
 */
 Route::prefix('api/builder')->group(function () {
+    // Who is signed in, so the builder screens know whether to show the editor.
+    Route::get('me', fn (Illuminate\Http\Request $request) => response()->json([
+        'role' => $request->session()->get('role'),
+        'name' => $request->session()->get('name'),
+    ]));
+
     Route::controller(PageController::class)->group(function () {
         Route::get('site', 'site');
         Route::get('templates', 'templates');

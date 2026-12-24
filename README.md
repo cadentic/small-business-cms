@@ -68,6 +68,19 @@ npm run dev:api                           # Laravel on http://127.0.0.1:8000
 npm run dev:web                           # Nuxt on http://localhost:3000
 ```
 
+### Page and menu builder screens
+
+Sign in at `/login` with an admin account, then open `/builder`:
+
+- **Pages:** every page by template. Drag sections by their handle to reorder them; edit a section with plain
+  fields or as JSON; link a shared section, copy one, save a section as shared, or make a linked section this
+  page's own copy. The Details and SEO tab holds the title, draft or published status, SEO fields and FAQ entries.
+- **Shared sections:** edit once and every page that links the section changes; see which pages use it.
+- **Templates:** the starting sections for each kind of page; new pages copy them.
+- **Menus:** drag items to reorder, drop them under another item to nest (up to 4 levels), and link items to
+  builder pages or addresses.
+- **Site and SEO:** site-wide defaults, organisation details and the llms.txt summary.
+
 ### Running in production
 
 1. Run Laravel as today (PHP-FPM with the web root at `apps/api/public`), reachable from the Nuxt server,

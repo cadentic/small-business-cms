@@ -1,0 +1,97 @@
+<script setup lang="ts">
+import type { SharedSection } from '@sbcms/content-schema';
+
+definePageMeta({ layout: 'builder' });
+
+const b = useBuilder();
+const { data: library, refresh } = await useAsyncData('builder:library', () => b.library());
+
+const selected = ref<SharedSection | null>(null);
+const draft = ref<any>({});
+const draftName = ref('');
+const usage = ref<{ template: string; name: string }[]>([]);
+const mode = ref<'fields' | 'json'>('fields');
+
+async function open(s: SharedSection) {
+    selected.value = s;
+    draft.value = structuredClone(s.props);
+    draftName.value = s.name;
+    usage.value = await b.usage(s.id).catch(() => []);
+}
+
+async function save() {
+    if (selected.value && (await b.saveShared(selected.value.id, { name: draftName.value, props: draft.value }))) await refresh();
+}
+
+async function remove() {
+    if (selected.value && confirm(`Delete "${selected.value.name}"?`) && (await b.deleteShared(selected.value.id))) {
+        selected.value = null;
+        await refresh();
+    }
+}
+
+const creating = ref(false);
+const form = reactive({ name: '', type: '' });
+async function create() {
+    const s = await b.createShared({ name: form.name, type: form.type, props: {} });
+    if (s) {
+        creating.value = false;
+        await refresh();
+        await open(s);
+    }
+}
+</script>
+
+<template>
+    <div>
+        <div class="d-flex align-center mb-6">
+            <h1 class="text-h4">Shared sections</h1>
+            <v-spacer />
+            <v-btn color="primary" prepend-icon="mdi-plus" @click="creating = true">New shared section</v-btn>
+        </div>
+        <p class="mb-6 text-medium-emphasis">Sections here can be linked on many pages. Editing one changes every page that links it.</p>
+
+        <v-row>
+            <v-col cols="12" md="4">
+                <v-list border rounded>
+                    <v-list-item v-for="s in library ?? []" :key="s.id" :title="s.name" :subtitle="s.type" :active="selected?.id === s.id" @click="open(s)" />
+                </v-list>
+            </v-col>
+            <v-col v-if="selected" cols="12" md="8">
+                <v-card class="pa-4">
+                    <v-text-field v-model="draftName" label="Name" variant="outlined" />
+                    <p class="mb-4">
+                        Used on {{ usage.length }} page{{ usage.length === 1 ? '' : 's' }}<template v-if="usage.length">:</template>
+                        <NuxtLink v-for="u in usage" :key="u.template + u.name" :to="`/builder/pages/${u.template}/${u.name}`" class="mx-1">{{ u.template }}/{{ u.name }}</NuxtLink>
+                    </p>
+                    <v-btn-toggle v-model="mode" density="compact" class="mb-4" mandatory>
+                        <v-btn value="fields">Fields</v-btn>
+                        <v-btn value="json">JSON</v-btn>
+                    </v-btn-toggle>
+                    <FieldEditor v-if="mode === 'fields'" v-model="draft" />
+                    <JsonEditor v-else v-model="draft" />
+                    <div class="d-flex">
+                        <v-btn color="error" variant="text" :disabled="usage.length > 0" @click="remove">Delete</v-btn>
+                        <v-spacer />
+                        <v-btn color="primary" variant="flat" @click="save">Save everywhere</v-btn>
+                    </div>
+                </v-card>
+            </v-col>
+        </v-row>
+
+        <v-dialog v-model="creating" max-width="480">
+            <v-card title="New shared section">
+                <v-card-text>
+                    <v-text-field v-model="form.name" label="Name" variant="outlined" />
+                    <v-text-field v-model="form.type" label="Section type (for example footer, faq)" variant="outlined" />
+                </v-card-text>
+                <v-card-actions>
+                    <v-spacer />
+                    <v-btn @click="creating = false">Cancel</v-btn>
+                    <v-btn color="primary" variant="flat" :disabled="!form.name || !form.type" @click="create">Create</v-btn>
+                </v-card-actions>
+            </v-card>
+        </v-dialog>
+        <BuilderMessage />
+    </div>
+</template>

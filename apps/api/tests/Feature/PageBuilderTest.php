@@ -243,4 +243,10 @@ class PageBuilderTest extends TestCase
         $legacy = json_decode(file_get_contents($this->public.'/json/client_main/home.json'), true);
         $this->assertSame(['banner' => 1, 'header' => 2, 'crt' => 3], array_map(fn ($s) => $s['id'], $legacy));
     }
+
+    public function test_me_reports_the_signed_in_role(): void
+    {
+        $this->getJson('/api/builder/me')->assertExactJson(['role' => null, 'name' => null]);
+        $this->asAdmin()->getJson('/api/builder/me')->assertJson(['role' => 'admin']);
+    }
 }

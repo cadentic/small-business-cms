@@ -111,6 +111,18 @@ describe('robots, sitemap and llms files', () => {
     });
 });
 
+describe('builder screens', () => {
+    it('asks visitors who are not admins to sign in, and keeps the screens out of search', async () => {
+        const res = await fetch('/builder');
+        const html = await res.text();
+
+        expect(res.status).toBe(200);
+        expect(html).toContain('Admins only');
+        expect(html).not.toContain('New page');
+        expect(res.headers.get('x-robots-tag')).toBe('noindex');
+    });
+});
+
 describe('forwarding to Laravel', () => {
     it('passes other paths to the Laravel app', async () => {
         expect(await $fetch('/hello-from-laravel')).toEqual({ from: 'laravel' });

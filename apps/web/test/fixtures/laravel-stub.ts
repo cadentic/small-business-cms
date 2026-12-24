@@ -51,6 +51,7 @@ const menu = {
 };
 
 function route(path: string): unknown | undefined {
+    if (path === '/api/builder/me') return { role: null, name: null };
     if (path === '/api/builder/site') return site;
     if (path === '/api/builder/menus/toolbar') return menu;
     if (path === '/api/builder/pages') {
