@@ -38,6 +38,17 @@ const pages: Record<string, any> = {
             { uid: 'a3', key: 'footer', ref: 'footer', ...footer },
         ],
     },
+    'inner4/landing': {
+        template: 'inner4', name: 'landing', title: 'Landing', status: 'published', seo: {},
+        sections: [
+            { uid: 'l1', key: 'sidebar', type: 'sidebar', props: [{ link: '/contact-us', icon_class: 'mdi mdi-phone', text: 'Call us' }] },
+            { uid: 'l2', key: 'video_banner', type: 'video_banner', props: { src: '/assets/video/intro.mp4', title: { p: 'Welcome', h3: 'Cloud made simple' }, btn: { text: 'Start now', link: 'javascript:alert(1)' } } },
+            { uid: 'l3', key: 'appbar', type: 'appbar', props: { nav: [{ link: '#about', text: 'About' }], contact: { label: 'Talk to us', option: ['Sales', 'Support'] } } },
+            { uid: 'l4', key: 'about', type: 'about', props: { id: 'about', title: 'Who we are', tabs: [{ text: 'Mission' }, { text: 'Team' }], tabcontents: [{ title: 'Our mission', description1: 'Make IT easy.' }, { title: 'Our team', description1: 'Twelve engineers.' }] } },
+            { uid: 'l5', key: 'offerings', type: 'offerings', props: { title: 'What we offer', contents: [{ image: '../assets/images/db.png', title: 'Databases', description: 'Oracle and PostgreSQL care.' }, { title: 'Cloud', description: 'AWS and GCP.' }] } },
+            { uid: 'l6', key: 'contactarea', type: 'contactarea', props: { title: 'Get in touch', inputs: [{ type: 'text', name: 'first_name', label: 'First name' }, { type: 'email', name: 'email', label: 'Email' }], region: ['India'], inquirytype: ['Sales'], button: { label: 'Send message' } } },
+        ],
+    },
     'inner/hidden': {
         template: 'inner', name: 'hidden', title: 'Hidden', status: 'published', seo: { noindex: true }, sections: [],
     },

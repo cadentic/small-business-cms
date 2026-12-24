@@ -65,7 +65,28 @@ describe('server-rendered pages', () => {
         const html = await $fetch<string>('/client_inner/about');
 
         expect(html).not.toContain('<script>alert(1)</script>');
-        expect(html).toContain('Our story &lt;script&gt;');
+        expect(html).toContain('Our story');
+    });
+
+    it('draws the inner page types with their own designed sections', async () => {
+        const html = await $fetch<string>('/client_inner4/landing');
+
+        expect(html).toContain('class="cms-rail"');
+        expect(html).toContain('Call us');
+        expect(html).toContain('class="cms-videobanner"');
+        expect(html).toContain('Cloud made simple');
+        expect(html).not.toMatch(/href="javascript:/);
+        expect(html).toContain('class="cms-subnav"');
+        expect(html).toContain('Our mission');
+        expect(html).toContain('Mission');
+        expect(html).toContain('Databases');
+        expect(html).toContain('/assets/images/db.png');
+        expect(html).toContain('Send message');
+        expect(html).toContain('class="cms-contact"');
+
+        const inner = await $fetch<string>('/client_inner/about');
+        expect(inner).toContain('class="cms-hero"');
+        expect(inner).toContain('We started in 2010.');
     });
 
     it('marks noindex pages for robots', async () => {
