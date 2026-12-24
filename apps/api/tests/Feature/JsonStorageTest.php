@@ -33,6 +33,7 @@ class JsonStorageTest extends TestCase
     public function test_admin_menu_saves_and_loads_as_the_same_array(): void
     {
         $this->backup(public_path('menu.json'));
+        $this->backup(public_path('json/builder/menus/main.json'));
         $menu = [['id' => 1, 'title' => 'Home', 'children' => []], ['id' => 2, 'title' => 'About']];
 
         $this->asAdmin()->postJson('/export_menu', ['body' => $menu])->assertOk();

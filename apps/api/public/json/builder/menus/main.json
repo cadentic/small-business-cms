@@ -1,6 +1,174 @@
 {
     "id": "main",
     "name": "Main menu",
-    "items": [],
-    "updated_at": "2026-12-24T14:05:02+00:00"
+    "items": [
+        {
+            "uid": "m_ulaujixu",
+            "label": "Database Administration",
+            "link": {
+                "type": "url",
+                "url": "#"
+            },
+            "children": [
+                {
+                    "uid": "m_t5gnmsnx",
+                    "label": "Single Sign in",
+                    "link": {
+                        "type": "url",
+                        "url": "#"
+                    },
+                    "children": []
+                },
+                {
+                    "uid": "m_qtxrz67c",
+                    "label": "Golden Gate",
+                    "link": {
+                        "type": "url",
+                        "url": "#"
+                    },
+                    "children": []
+                },
+                {
+                    "uid": "m_e0pa9yb5",
+                    "label": "Open Source",
+                    "link": {
+                        "type": "url",
+                        "url": "#"
+                    },
+                    "children": []
+                }
+            ]
+        },
+        {
+            "uid": "m_a2bt0eym",
+            "label": "Cloud",
+            "link": {
+                "type": "url",
+                "url": "#"
+            },
+            "children": [
+                {
+                    "uid": "m_vnxyeir3",
+                    "label": "Sub Tab 2 1",
+                    "link": {
+                        "type": "url",
+                        "url": "#"
+                    },
+                    "children": []
+                },
+                {
+                    "uid": "m_lheab2nr",
+                    "label": "Sub Tab 2 2",
+                    "link": {
+                        "type": "url",
+                        "url": "#"
+                    },
+                    "children": []
+                },
+                {
+                    "uid": "m_eqjq19oo",
+                    "label": "Sub Tab 2 4",
+                    "link": {
+                        "type": "url",
+                        "url": "#"
+                    },
+                    "children": []
+                }
+            ]
+        },
+        {
+            "uid": "m_tkrprafn",
+            "label": "Migration",
+            "link": {
+                "type": "url",
+                "url": "#"
+            },
+            "children": []
+        },
+        {
+            "uid": "m_9xfxpaqd",
+            "label": "Directors infos",
+            "link": {
+                "type": "url",
+                "url": "#"
+            },
+            "children": []
+        },
+        {
+            "uid": "m_3qa3apkz",
+            "label": "Nature & Mode of work",
+            "link": {
+                "type": "url",
+                "url": "#"
+            },
+            "children": [
+                {
+                    "uid": "m_vj4gicgf",
+                    "label": "E-Business suit",
+                    "link": {
+                        "type": "url",
+                        "url": "#"
+                    },
+                    "children": []
+                }
+            ]
+        },
+        {
+            "uid": "m_hu92g4fp",
+            "label": "Hardware and Networking component",
+            "link": {
+                "type": "url",
+                "url": "#"
+            },
+            "children": []
+        },
+        {
+            "uid": "m_cmqduvjb",
+            "label": "Staffing",
+            "link": {
+                "type": "url",
+                "url": "#"
+            },
+            "children": [
+                {
+                    "uid": "m_0tmf7o3g",
+                    "label": "df",
+                    "link": {
+                        "type": "url",
+                        "url": "dfd"
+                    },
+                    "children": []
+                }
+            ]
+        },
+        {
+            "uid": "m_g9zuqwth",
+            "label": "Corporate Training on Oracle",
+            "link": {
+                "type": "url",
+                "url": "#"
+            },
+            "children": []
+        },
+        {
+            "uid": "m_tl2cshi7",
+            "label": "Corporate Training on Redhat",
+            "link": {
+                "type": "url",
+                "url": "#"
+            },
+            "children": [
+                {
+                    "uid": "m_bizqqkno",
+                    "label": "Sub Tab 2 3",
+                    "link": {
+                        "type": "url",
+                        "url": "#"
+                    },
+                    "children": []
+                }
+            ]
+        }
+    ],
+    "updated_at": "2026-12-24T14:05:26+00:00"
 }
