@@ -37,6 +37,11 @@ class ContactUsController extends Controller
 
         $id = JsonStore::nextId($tickets, 'ticket_number', 112035689);
 
+        // Never reuse the number of a ticket file that already exists.
+        while (is_file(JsonStore::publicPath("tickets/{$id}.json"))) {
+            $id++;
+        }
+
         $tickets[] = [
             'ticket_number' => $id,
             'subject' => $request->input('subject'),

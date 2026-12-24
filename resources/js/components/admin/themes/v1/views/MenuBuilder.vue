@@ -102,7 +102,7 @@ Vue.use(vueKanban);
 export default {
   name: "MenuBuilder",
   created() {
-    axios.get(`http://localhost:8000/import_menu`)
+    axios.get(`/import_menu`)
     .then(response => {
       this.menudata = response.data;
     })
@@ -174,7 +174,7 @@ export default {
     },
     save_json() {
       console.log("saving");
-      axios.post(`http://localhost:8000/export_menu`, {
+      axios.post(`/export_menu`, {
         body: this.menudata
       })
       .then(response => {})
