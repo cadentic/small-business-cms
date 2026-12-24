@@ -19,20 +19,6 @@ class PageBuilder
 
     public const TYPE = '/^[A-Za-z0-9._-]{1,100}$/';
 
-    private bool $legacyExport = true;
-
-    /** Runs the callback without rewriting the current site's page files (used by imports). */
-    public function withoutLegacyExport(callable $callback): mixed
-    {
-        $this->legacyExport = false;
-
-        try {
-            return $callback($this);
-        } finally {
-            $this->legacyExport = true;
-        }
-    }
-
     public function root(string $path = ''): string
     {
         return public_path('json/builder'.($path === '' ? '' : '/'.ltrim($path, '/')));
@@ -128,10 +114,6 @@ class PageBuilder
 
         abort_if($found === null, 404, 'Shared section not found.');
         $this->writeLibrary($library);
-
-        foreach ($this->pagesUsing($id) as $page) {
-            $this->exportLegacy($page['template'], $page['name']);
-        }
 
         return $found;
     }
@@ -368,49 +350,10 @@ class PageBuilder
         $this->writePage($page);
     }
 
-    /* ---------------------------------------------------------------- legacy files */
+    /* ---------------------------------------------------------------- import */
 
     /**
-     * The page in the layout today's Vue pages read: {key: props, ...} in section order.
-     */
-    public function legacyLayout(string $template, string $name): array
-    {
-        $out = [];
-        $position = 1;
-        $ordered = in_array($template, Legacy::ORDERED_BY_ID, true);
-
-        foreach ($this->resolvedPage($template, $name)['sections'] as $section) {
-            $key = $section['key'] ?? Str::afterLast($section['type'] ?? $section['uid'], '.');
-            $props = $section['props'] ?? [];
-
-            // The main page type uses each section's "id" as its position on screen.
-            if ($ordered && is_array($props) && ! array_is_list($props) && is_numeric($props['id'] ?? null)) {
-                $props['id'] = $position;
-            }
-
-            $out[$key] = $props === [] ? new \stdClass : $props;
-            $position++;
-        }
-
-        return $out;
-    }
-
-    /** Writes the page to the file the current site reads, so builder edits show straight away. */
-    public function exportLegacy(string $template, string $name): void
-    {
-        if (! $this->legacyExport) {
-            return;
-        }
-
-        $file = Legacy::pageFile($template, $name);
-
-        if ($file) {
-            JsonStore::writePretty($file, $this->legacyLayout($template, $name));
-        }
-    }
-
-    /**
-     * Brings a page file written by the old admin forms into the builder.
+     * Brings a page file in the old CMS layout into the builder (see Legacy).
      * Existing sections keep their order and links; their content is updated by key.
      */
     public function importLegacy(string $template, string $name, ?string $title = null): ?array
@@ -461,7 +404,7 @@ class PageBuilder
 
         $page['sections'] = array_values($page['sections']);
 
-        return $this->writePage($page, exportLegacy: false);
+        return $this->writePage($page);
     }
 
     /* ---------------------------------------------------------------- site settings */
@@ -538,8 +481,7 @@ class PageBuilder
         ], fn ($v) => $v !== null);
     }
 
-
-    private function writePage(array $page, bool $exportLegacy = true): array
+    private function writePage(array $page): array
     {
         $this->assertName($page['template'], 'template');
         $this->assertName($page['name'], 'page');
@@ -549,10 +491,6 @@ class PageBuilder
         $page['updated_at'] = now()->toIso8601String();
 
         JsonStore::writePretty($this->pagePath($page['template'], $page['name']), $page);
-
-        if ($exportLegacy && $this->legacyExport) {
-            $this->exportLegacy($page['template'], $page['name']);
-        }
 
         return $page;
     }

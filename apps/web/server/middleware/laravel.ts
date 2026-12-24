@@ -3,13 +3,15 @@ import { laravelUrl } from '../utils/laravel';
 
 /**
  * Paths this Nuxt app answers itself. Everything else (the JSON API, uploaded files,
- * the content JSON, sign-in, registration, tickets, invoices and the screens that
- * have not moved to Nuxt yet) is passed to the Laravel app, so the site runs on one address.
+ * the content JSON, uploads and the form posts) is passed to the Laravel app,
+ * so the site runs on one address.
  */
 const NUXT_PATHS = [
     /^\/$/,
     /^\/(client_main|client_inner|client_inner2|client_inner3|client_inner4|client_innerblank|client_innerblank2)\/[A-Za-z0-9_-]+\/?$/,
     /^\/builder(\/|$)/,
+    /^\/admin(\/|$)/,
+    /^\/(account|employee)\/?$/,
     /^\/(_nuxt|__nuxt)/,
     /^\/(sitemap\.xml|robots\.txt|llms\.txt|llms-full\.txt)$/,
 ];

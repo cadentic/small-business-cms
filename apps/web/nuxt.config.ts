@@ -49,6 +49,8 @@ export default defineNuxtConfig({
         // The front end never serves its own copy of the robots, sitemap or llms files.
         routeRules: {
             '/builder/**': { ssr: true, headers: { 'X-Robots-Tag': 'noindex' } },
+            '/admin/**': { ssr: true, headers: { 'X-Robots-Tag': 'noindex' } },
+            '/account': { ssr: true, headers: { 'X-Robots-Tag': 'noindex' } },
         },
     },
 });

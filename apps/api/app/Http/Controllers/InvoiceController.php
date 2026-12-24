@@ -18,14 +18,4 @@ class InvoiceController extends Controller
 
         return response()->json($request->input('data'));
     }
-
-    public function create()
-    {
-        return view('invoice.create');
-    }
-
-    public function showAll()
-    {
-        return view('invoice.all');
-    }
 }

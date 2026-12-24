@@ -12,9 +12,7 @@ use Illuminate\Http\Request;
  */
 class PageController extends Controller
 {
-    public function __construct(private PageBuilder $builder)
-    {
-    }
+    public function __construct(private PageBuilder $builder) {}
 
     /* site settings */
 
@@ -79,7 +77,6 @@ class PageController extends Controller
 
         return response()->json(match ($request->query('format')) {
             'raw' => $this->builder->readPage($template, $name),
-            'legacy' => $this->builder->legacyLayout($template, $name),
             default => $this->builder->resolvedPage($template, $name),
         });
     }

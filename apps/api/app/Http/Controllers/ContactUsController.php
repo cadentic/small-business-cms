@@ -9,21 +9,6 @@ use Illuminate\Support\Facades\Mail;
 
 class ContactUsController extends Controller
 {
-    public function index()
-    {
-        return view('contact-us.index');
-    }
-
-    public function create()
-    {
-        return view('contact-us.create');
-    }
-
-    public function show(int $ticket_id)
-    {
-        return view('contact-us.show', compact('ticket_id'));
-    }
-
     public function createPost(Request $request)
     {
         $request->validate([

@@ -1,1 +1,0 @@
-import{n as a}from"./app-DWgJIpM3.js";const n={};var s=function(){var e=this,r=e._self._c;return r("v-container",{staticClass:"px-0 py-2",attrs:{id:"dashboard-page","grid-list-xl":""}},[r("v-layout",[r("v-flex",[r("h3",[e._v("Profile page")])])],1)],1)},t=[],o=a(n,s,t,!1,null,null);const i=o.exports;export{i as default};

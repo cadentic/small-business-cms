@@ -10,7 +10,17 @@ const busy = ref(false);
 onMounted(ensureCsrfCookie);
 
 // Where each kind of account goes after signing in.
-const next: Record<string, string> = { admin: '/builder', employee: '/employee', client: '/whatsapp' };
+const next: Record<string, string> = { admin: '/admin', employee: '/account', client: '/account' };
+
+/** Laravel's "message" from an error answer read as text. */
+function laravelMessage(data: unknown): string {
+    if (data && typeof data === 'object') return String((data as { message?: string }).message ?? '');
+    try {
+        return String(JSON.parse(String(data))?.message ?? '');
+    } catch {
+        return '';
+    }
+}
 
 async function submit() {
     error.value = '';
@@ -24,7 +34,7 @@ async function submit() {
             error.value = 'Invalid email or password, or your account has not been approved yet.';
         }
     } catch (e: any) {
-        error.value = e?.status === 429 ? 'Too many tries. Please wait a minute.' : 'Invalid email or password.';
+        error.value = e?.status === 429 ? 'Too many tries. Please wait a minute.' : laravelMessage(e?.data) || 'Invalid email or password.';
     } finally {
         busy.value = false;
     }

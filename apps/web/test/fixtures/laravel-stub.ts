@@ -50,8 +50,27 @@ const menu = {
     ] }],
 };
 
-function route(path: string): unknown | undefined {
-    if (path === '/api/builder/me') return { role: null, name: null };
+const dashboard = {
+    counts: { pages: 4, drafts: 1, sections: 2, menus: 1, tickets: 3, open_tickets: 2, registrations: 5, waiting: 1, invoices: 2, products: 1, enquiries: 1 },
+    invoice_total: 125,
+    recent: {
+        pages: [{ template: 'inner', name: 'about', title: 'About Cadentic', status: 'published' }],
+        tickets: [{ id: 5, subject: 'Printer', status: 'Open' }],
+        waiting: [{ name: 'Waiting Person', email: 'wait@example.com' }],
+        enquiries: [{ name: 'Nina', email: 'nina@example.com', date: '2026-12-24 10:00:00' }],
+    },
+};
+
+/** Requests that carry the cookie "stub_role=admin" (or "employee") act as signed in. */
+function route(path: string, role: string | null): unknown | undefined {
+    if (path === '/api/builder/me') return { role, name: role ? 'Stub user' : null };
+    if (path === '/api/builder/dashboard') return role === 'admin' ? dashboard : undefined;
+    if (path === '/api/builder/transactions') return role === 'admin' ? [{ date: '29 Jan 2020', type: 'Milestone payment', user: 'S', project: 'Test', currency: 'INR', amount: 400 }] : undefined;
+    if (path === '/api/account') {
+        return role === 'employee'
+            ? { role, kind: 'employee', account: { id: 2, name: 'Esha', email: 'esha@example.com', mobile: '99', validated: false }, project: { id: 2, name: 'GoldenGate migration' } }
+            : undefined;
+    }
     if (path === '/api/builder/site') return site;
     if (path === '/api/builder/menus/toolbar') return menu;
     if (path === '/api/builder/pages') {
@@ -72,7 +91,8 @@ export async function startLaravelStub(): Promise<{ url: string; close: () => Pr
     const server: Server = createServer((req, res) => {
         const url = new URL(req.url ?? '/', 'http://stub');
         // Forms post to Laravel at the same address as the Nuxt screen.
-        const body = req.method === 'POST' ? { posted: url.pathname } : route(url.pathname);
+        const role = /(?:^|;\s*)stub_role=(\w+)/.exec(req.headers.cookie ?? '')?.[1] ?? null;
+        const body = req.method === 'POST' ? { posted: url.pathname } : route(url.pathname, role);
         res.statusCode = body === undefined ? 404 : 200;
         res.setHeader('Content-Type', 'application/json');
         res.end(JSON.stringify(body ?? { message: 'Not found' }));

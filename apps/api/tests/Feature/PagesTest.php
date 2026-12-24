@@ -5,62 +5,52 @@ namespace Tests\Feature;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
+/**
+ * Laravel only answers the JSON API, form posts and files; the Nuxt app renders every page.
+ */
 class PagesTest extends TestCase
 {
-    public function test_home_redirects_to_the_main_landing_page(): void
+    public function test_health_check_answers(): void
     {
-        $this->get('/')->assertRedirect('/client_main/client_main_content');
+        $this->get('/up')->assertOk();
     }
 
-    public static function publicPages(): array
+    public static function oldScreens(): array
     {
         return [
             ['/client_main/client_main_content'],
             ['/client_inner/inner'],
-            ['/client_inner2/inner2'],
-            ['/client_inner3/inner3'],
-            ['/client_inner4/inner4'],
-            ['/client_innerblank/innerblank'],
-            ['/client_innerblank2/innerblank2'],
             ['/login'],
             ['/employeeregistration'],
-            ['/businessregistration'],
-            ['/businessproject'],
-            ['/employeeproject'],
             ['/enquiry'],
-            ['/contact'],
             ['/contact-us'],
-            ['/searchfaq'],
-            ['/forgot-password'],
-            ['/download'],
-            ['/whatsapp'],
-            ['/up'],
+            ['/admin'],
+            ['/admin/formA/client_main_content'],
+            ['/employee'],
+            ['/import_menu'],
+            ['/import_client_main'],
+            ['/transaction-history'],
         ];
     }
 
-    #[DataProvider('publicPages')]
-    public function test_public_pages_load(string $url): void
+    #[DataProvider('oldScreens')]
+    public function test_old_server_rendered_screens_are_gone(string $url): void
     {
-        $this->get($url)->assertOk();
+        // 405 where the address still takes the form's POST.
+        $this->assertContains($this->get($url)->status(), [404, 405]);
     }
 
-    public function test_pages_load_the_vite_bundle(): void
+    public function test_builder_content_is_served_as_json(): void
     {
-        $this->get('/client_main/client_main_content')
-            ->assertOk()
-            ->assertSee('/build/assets/', false);
+        $this->getJson('/api/builder/pages')->assertOk()->assertJsonStructure([['template', 'name', 'title']]);
+        $this->getJson('/api/builder/pages/main/client_main_content')->assertOk()->assertJsonStructure(['sections']);
+        $this->getJson('/api/builder/menus/main')->assertOk()->assertJsonStructure(['items']);
+        $this->getJson('/api/builder/site')->assertOk()->assertJsonStructure(['name', 'url']);
     }
 
-    public function test_public_json_endpoints_return_json(): void
+    public function test_page_names_with_path_characters_are_rejected(): void
     {
-        $this->get('/import_menu')->assertOk()->assertHeader('Content-Type', 'application/json');
-        $this->get('/import_client_main')->assertOk();
-        $this->getJson('/transaction-history')->assertOk();
-    }
-
-    public function test_file_names_with_path_characters_are_rejected(): void
-    {
-        $this->get('/client_main/..%2F..%2F.env')->assertNotFound();
-        $this->get('/client_inner/a.b')->assertNotFound();
+        $this->getJson('/api/builder/pages/inner/..%2F..%2F.env')->assertNotFound();
+        $this->getJson('/api/builder/pages/inner/a.b')->assertNotFound();
     }
 }

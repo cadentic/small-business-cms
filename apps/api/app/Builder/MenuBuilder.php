@@ -28,9 +28,7 @@ class MenuBuilder
 
     private const MAX_DEPTH = 4;
 
-    public function __construct(private PageBuilder $pages)
-    {
-    }
+    public function __construct(private PageBuilder $pages) {}
 
     public function root(string $path = ''): string
     {
@@ -76,7 +74,6 @@ class MenuBuilder
         ];
 
         JsonStore::writePretty($this->root("{$id}.json"), $menu);
-        $this->exportLegacy($menu);
 
         return $menu;
     }
@@ -104,13 +101,13 @@ class MenuBuilder
         return $this->save($id, $menu);
     }
 
-    /* ---------------------------------------------------------------- import / export */
+    /* ---------------------------------------------------------------- import */
 
-    /** Reads a menu file in one of the site's current layouts into the builder. */
+    /** Reads a menu file in one of the old CMS layouts into the builder. */
     public function importLegacy(string $id): ?array
     {
         [$file, $layout] = Legacy::MENUS[$id] ?? [null, null];
-        $data = $file ? json_decode((string) @file_get_contents(public_path($file)), true) : null;
+        $data = $file ? json_decode((string) @file_get_contents(Legacy::path($file)), true) : null;
 
         if (! is_array($data)) {
             return null;
@@ -149,58 +146,6 @@ class MenuBuilder
         JsonStore::writePretty($this->root("{$id}.json"), $menu);
 
         return $menu;
-    }
-
-    /**
-     * Writes the menu back in the layout the current site reads.
-     * Those layouts have two levels, so deeper items are listed under their top-level item.
-     */
-    public function exportLegacy(array $menu): void
-    {
-        [$file, $layout] = Legacy::MENUS[$menu['id']] ?? [null, null];
-
-        if (! $file) {
-            return;
-        }
-
-        $path = public_path($file);
-        $items = $this->resolveItems($menu['items']);
-        $flatChildren = fn ($item) => $this->flatten($item['children']);
-
-        if ($layout === 'stages') {
-            $existing = json_decode((string) @file_get_contents($path), true) ?: [];
-            $blocks = [];
-            $n = 1;
-
-            foreach ($items as $item) {
-                foreach ($flatChildren($item) as $child) {
-                    $blocks[] = ['id' => $n++, 'status' => $item['label'], 'title' => $child['label'], 'url' => $child['url']];
-                }
-            }
-
-            $stages = array_column($items, 'label');
-            $data = array_merge($existing, ['count' => count($stages), 'stages' => $stages, 'blocks' => $blocks]);
-
-            if (array_key_exists('stages_sub', $existing)) {
-                $data['stages_sub'] = array_slice($stages, 1);
-            }
-            if (array_key_exists('init_stage', $existing)) {
-                $data['init_stage'] = $stages[0] ?? '';
-            }
-        } elseif ($layout === 'offcanvas') {
-            $data = array_map(fn ($item) => [
-                'title' => $item['label'],
-                'sub_menu' => array_map(fn ($c) => ['name' => $c['label'], 'icon' => $c['icon'] ?? 'mdi-home', 'href' => $c['url']], $flatChildren($item)),
-            ], $items);
-        } else {
-            $data = array_map(fn ($item, $i) => [
-                'key' => $i + 1,
-                'main_title' => $item['label'],
-                'sub_menu' => array_map(fn ($c, $j) => ['key' => $j + 1, 'sub_menu_item_title' => $c['label'], 'pathname' => $c['url']], $flatChildren($item), array_keys($flatChildren($item))),
-            ], $items, array_keys($items));
-        }
-
-        JsonStore::writePretty($path, $data);
     }
 
     /* ---------------------------------------------------------------- helpers */
@@ -267,18 +212,6 @@ class MenuBuilder
 
             return $item;
         }, $items);
-    }
-
-    private function flatten(array $items): array
-    {
-        $out = [];
-
-        foreach ($items as $item) {
-            $out[] = $item;
-            array_push($out, ...$this->flatten($item['children'] ?? []));
-        }
-
-        return $out;
     }
 
     private function extract(array $items, string $uid, ?array &$found): array

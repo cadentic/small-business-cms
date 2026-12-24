@@ -8,9 +8,7 @@ use Illuminate\Http\Request;
 
 class MenuController extends Controller
 {
-    public function __construct(private MenuBuilder $menus)
-    {
-    }
+    public function __construct(private MenuBuilder $menus) {}
 
     public function index()
     {

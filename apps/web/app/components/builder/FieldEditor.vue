@@ -11,6 +11,10 @@ const isText = (v: unknown) => typeof v === 'string' || typeof v === 'number' ||
 const isGroup = (v: unknown) => v !== null && typeof v === 'object';
 const multiline = (v: unknown) => typeof v === 'string' && v.length > 80;
 const label = (key: string) => key.replace(/[_-]+/g, ' ').replace(/^\w/, (c) => c.toUpperCase());
+// Fields that hold a picture or video get a button to upload or choose a file.
+const isMedia = (key: string, v: unknown) =>
+    /(^|_)(img|image|images|src|bg_img|banner|logo|icon_img|poster|video|thumbnail)$/i.test(key) ||
+    (typeof v === 'string' && /\.(png|jpe?g|gif|webp|svg|mp4|webm|ogg|mov)(\?.*)?\)?$/i.test(v.trim()));
 
 function set(key: string, value: string) {
     const old = model.value[key];
@@ -36,7 +40,11 @@ function setChild(key: string, value: unknown) {
                 rows="2"
                 class="mb-1"
                 @update:model-value="(v: string) => set(key, v)"
-            />
+            >
+                <template v-if="isMedia(key, model[key])" #append-inner>
+                    <MediaPicker @pick="(url: string) => set(key, url)" />
+                </template>
+            </component>
         </template>
         <v-expansion-panels v-if="(depth ?? 0) < 4" variant="accordion" class="mb-2">
             <template v-for="key in entries" :key="key">

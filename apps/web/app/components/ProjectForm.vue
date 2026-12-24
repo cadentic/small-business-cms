@@ -21,8 +21,10 @@ async function submit() {
         const currency = (currencies as any)[form.currency]?.name ?? form.currency;
         await api(props.kind === 'business' ? '/businessproject' : '/employeeproject', { method: 'POST', body: { ...form, currency } });
         done.value = true;
-    } catch {
-        error.value = 'Your project could not be saved. Please check the fields.';
+    } catch (e: any) {
+        error.value = e?.status === 403
+            ? 'Please register or sign in first, then add your project details.'
+            : 'Your project could not be saved. Please check the fields.';
     } finally {
         busy.value = false;
     }

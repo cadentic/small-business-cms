@@ -7,11 +7,6 @@ use Illuminate\Http\Request;
 
 class EnquiryController extends Controller
 {
-    public function index()
-    {
-        return view('enquiry.index');
-    }
-
     public function post(Request $request)
     {
         $request->validate([

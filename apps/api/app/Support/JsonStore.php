@@ -18,7 +18,7 @@ final class JsonStore
         return public_path('json/'.ltrim($relative, '/'));
     }
 
-    public static function privatePath(string $relative): string
+    public static function privatePath(string $relative = ''): string
     {
         return storage_path('app/private/'.ltrim($relative, '/'));
     }

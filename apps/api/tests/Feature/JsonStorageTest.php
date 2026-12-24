@@ -30,29 +30,6 @@ class JsonStorageTest extends TestCase
         parent::tearDown();
     }
 
-    public function test_admin_menu_saves_and_loads_as_the_same_array(): void
-    {
-        $this->backup(public_path('menu.json'));
-        $this->backup(public_path('json/builder/menus/main.json'));
-        $menu = [['id' => 1, 'title' => 'Home', 'children' => []], ['id' => 2, 'title' => 'About']];
-
-        $this->asAdmin()->postJson('/export_menu', ['body' => $menu])->assertOk();
-
-        $this->assertSame($menu, $this->get('/import_menu')->json());
-    }
-
-    public function test_admin_theme_settings_save_to_public_json(): void
-    {
-        $path = public_path('json/theme-data.json');
-        $this->backup($path);
-        $data = ['theme' => 'v3', 'dark' => true];
-
-        $this->asAdmin()->call('POST', '/save-json/theme-data', [], [], [], ['CONTENT_TYPE' => 'application/json'], json_encode($data))
-            ->assertNoContent();
-
-        $this->assertSame($data, json_decode(file_get_contents($path), true));
-    }
-
     public function test_products_and_invoices_append_to_their_arrays(): void
     {
         $this->asAdmin()->postJson('/product/add', ['name' => 'Chair'])->assertOk();

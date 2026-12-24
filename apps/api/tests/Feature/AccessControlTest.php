@@ -10,10 +10,6 @@ class AccessControlTest extends TestCase
     public static function adminGetRoutes(): array
     {
         return [
-            ['/admin'],
-            ['/admin/dashboard'],
-            ['/admin/formA/client_main_content'],
-            ['/admin/innerForm/inner'],
             ['/businessregistration/validate/1'],
             ['/employeeregistration/validate/1'],
             ['/businessregistration/show/1'],
@@ -31,10 +27,9 @@ class AccessControlTest extends TestCase
     public static function adminPostRoutes(): array
     {
         return [
-            ['/export_menu'],
             ['/product/add'],
             ['/save-to-json'],
-            ['/admin/formA/client_main_content'],
+            ['/api/builder/media'],
         ];
     }
 
@@ -44,9 +39,23 @@ class AccessControlTest extends TestCase
         $this->post($url, [])->assertForbidden();
     }
 
-    public function test_admin_can_open_the_dashboard(): void
+    public static function adminApiRoutes(): array
     {
-        $this->asAdmin()->get('/admin')->assertOk();
+        return [
+            ['/api/builder/dashboard'],
+            ['/api/builder/registrations'],
+            ['/api/builder/enquiries'],
+            ['/api/builder/transactions'],
+            ['/api/builder/media'],
+        ];
+    }
+
+    #[DataProvider('adminApiRoutes')]
+    public function test_admin_api_needs_an_admin_session(string $url): void
+    {
+        $this->getJson($url)->assertForbidden();
+        $this->withSession(['role' => 'employee'])->getJson($url)->assertForbidden();
+        $this->asAdmin()->getJson($url)->assertOk();
     }
 
     public function test_invoices_and_products_need_a_signed_in_user(): void
@@ -71,15 +80,6 @@ class AccessControlTest extends TestCase
         ])->assertStatus(422);
 
         $this->assertFileDoesNotExist(public_path('shell.php'));
-    }
-
-    public function test_save_json_rejects_unlisted_and_admin_only_files(): void
-    {
-        $this->call('POST', '/save-json/login', [], [], [], ['CONTENT_TYPE' => 'application/json'], '{"email":"a","password":"b"}')
-            ->assertForbidden();
-
-        $this->call('POST', '/save-json/theme-data', [], [], [], ['CONTENT_TYPE' => 'application/json'], '{}')
-            ->assertForbidden();
     }
 
     public function test_chat_bot_webhook_rejects_unsigned_requests(): void

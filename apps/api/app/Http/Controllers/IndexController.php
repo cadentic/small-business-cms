@@ -11,6 +11,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
+use Intervention\Image\Drivers\Gd\Driver as GdDriver;
 use Intervention\Image\ImageManager;
 
 class IndexController extends Controller
@@ -22,106 +23,6 @@ class IndexController extends Controller
         'severability', 'subcontract', 'definition', 'nondisclosure', 'use', 'permitted', 'return',
         'negotiation', 'term', 'rights', 'future', 'amendments', 'severance', 'law', 'general',
     ];
-
-    public function index()
-    {
-        return redirect('/client_main/client_main_content');
-    }
-
-    public function gotoAdmin()
-    {
-        return view('admin');
-    }
-
-    public function gotoEmployee()
-    {
-        return view('employee');
-    }
-
-    public function gotoLoginOne()
-    {
-        return view('loginone');
-    }
-
-    public function gotoLoginTwo()
-    {
-        return view('logintwo');
-    }
-
-    public function gotoLoginFour()
-    {
-        return view('loginfour');
-    }
-
-    public function gotoLoginThree()
-    {
-        return view('loginthree');
-    }
-
-    public function gotoMain(string $fileName)
-    {
-        return view('main')->with('fileName', $fileName);
-    }
-
-    public function gotoInner(string $fileName)
-    {
-        return view('inner')->with('fileName', $fileName);
-    }
-
-    public function gotoInner2(string $fileName)
-    {
-        return view('inner2')->with('fileName', $fileName);
-    }
-
-    public function gotoInner3(string $fileName)
-    {
-        return view('inner3')->with('fileName', $fileName);
-    }
-
-    public function gotoInner4(string $fileName)
-    {
-        return view('inner4')->with('fileName', $fileName);
-    }
-
-    public function gotoInnerblank(string $fileName)
-    {
-        return view('innerblank')->with('fileName', $fileName);
-    }
-
-    public function gotoInnerblank2(string $fileName)
-    {
-        return view('innerblank2')->with('fileName', $fileName);
-    }
-
-    public function import_menu()
-    {
-        return response(JsonStore::readRaw(public_path('menu.json')), 200, ['Content-Type' => 'application/json']);
-    }
-
-    public function export_menu(Request $request)
-    {
-        JsonStore::write(public_path('menu.json'), json_encode($request->input('body')));
-
-        // Keep the builder's copy of this menu in step with the old menu builder.
-        app(\App\Builder\MenuBuilder::class)->importLegacy('main');
-
-        return response()->json(['saved' => true]);
-    }
-
-    public function import_client_main()
-    {
-        return response(JsonStore::readRaw(public_path('client_main_content.json')), 200, ['Content-Type' => 'application/json']);
-    }
-
-    public function addItems()
-    {
-        return view('admin_products');
-    }
-
-    public function invoices()
-    {
-        return view('invoices');
-    }
 
     /** Employee registration. */
     public function postLoginOne(Request $request)
@@ -184,7 +85,11 @@ class IndexController extends Controller
 
         $signature = JsonStore::privatePath("{$folder}/signatures/{$id}.png");
         File::ensureDirectoryExists(dirname($signature));
-        ImageManager::gd()->read($request->input('signature'))->toPng()->save($signature);
+        // Decodes only a data URI (never a path or URL) and re-encodes it as a clean PNG.
+        ImageManager::usingDriver(GdDriver::class)->decodeDataUri($request->input('signature'))->save($signature);
+
+        // The project form that follows belongs to this account.
+        $request->session()->put("registered.{$folder}", $id);
 
         unset($user['password']);
 
@@ -212,13 +117,8 @@ class IndexController extends Controller
     /** Business project details, followed by the agreement PDF. */
     public function postLoginTwo(Request $request)
     {
-        $path = JsonStore::privatePath('businessregistration/project.json');
-        $json = JsonStore::read($path);
-        $id = JsonStore::nextId($json);
-
-        $project = $this->projectFromRequest($request, $id);
-        $json[] = $project;
-        JsonStore::write($path, $json);
+        $id = $this->projectOwner($request, 'businessregistration');
+        $project = $this->saveProject($request, 'businessregistration', $id);
 
         Mail::to(config('cms.business_approver'))->send(new DemoEmail(
             'View: '.url('/businessregistration/show/'.$id).'<br>'.'Approve: '.url('/businessregistration/validate/'.$id)
@@ -249,19 +149,40 @@ class IndexController extends Controller
     /** Employee project details. */
     public function postLoginFour(Request $request)
     {
-        $path = JsonStore::privatePath('employeeregistration/project.json');
-        $json = JsonStore::read($path);
-        $id = JsonStore::nextId($json);
-
-        $project = $this->projectFromRequest($request, $id);
-        $json[] = $project;
-        JsonStore::write($path, $json);
+        $id = $this->projectOwner($request, 'employeeregistration');
+        $project = $this->saveProject($request, 'employeeregistration', $id);
 
         Mail::to(config('cms.employee_approver'))->send(new DemoEmail(
             'View: '.url('/employeeregistration/show/'.$id).'<br>'.'Approve: '.url('/employeeregistration/validate/'.$id)
         ));
 
         return response()->json($project);
+    }
+
+    /**
+     * The account a project form belongs to: the one registered earlier in this session,
+     * or the signed-in account of the same kind.
+     */
+    private function projectOwner(Request $request, string $folder): int
+    {
+        $session = $request->session();
+        $id = $session->get("registered.{$folder}") ?? ($session->get('folder') === $folder ? $session->get('id') : null);
+
+        abort_if($id === null, 403, 'Register or sign in before adding project details.');
+
+        return (int) $id;
+    }
+
+    /** Adds the account's project, or replaces it when it already has one. */
+    private function saveProject(Request $request, string $folder, int $id): array
+    {
+        $path = JsonStore::privatePath("{$folder}/project.json");
+        $json = array_values(array_filter(JsonStore::read($path), fn ($p) => (int) ($p->id ?? 0) !== $id));
+        $project = $this->projectFromRequest($request, $id);
+        $json[] = $project;
+        JsonStore::write($path, $json);
+
+        return $project;
     }
 
     private function projectFromRequest(Request $request, int $id): array
@@ -382,10 +303,12 @@ class IndexController extends Controller
             foreach (JsonStore::read(JsonStore::privatePath("{$folder}/user.json")) as $user) {
                 if (strcasecmp((string) $user->email, $email) === 0 && Hash::check($password, (string) $user->password)) {
                     if ($user->validated !== true) {
-                        return back()->with('error', 'Your account has not been approved by admin');
+                        return response()->json(['message' => 'Your account has not been approved yet.'], 403);
                     }
 
                     $this->startSession($request, [
+                        'id' => (int) $user->id,
+                        'folder' => $folder,
                         'role' => $user->role,
                         'name' => $user->name,
                         'email' => $user->email,
@@ -397,7 +320,7 @@ class IndexController extends Controller
             }
         }
 
-        return back()->with('error', 'Wrong Credentials');
+        return response()->json(['message' => 'Wrong email or password.'], 422);
     }
 
     private function startSession(Request $request, array $values): void
@@ -411,6 +334,35 @@ class IndexController extends Controller
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        return redirect('/client_main/client_main_content');
+        return redirect('/');
+    }
+
+    /** The signed-in employee or business account, for its dashboard (no password). */
+    public function account(Request $request)
+    {
+        $folder = $request->session()->get('folder');
+        $id = $request->session()->get('id');
+
+        if (! in_array($folder, ['employeeregistration', 'businessregistration'], true)) {
+            return response()->json([
+                'role' => $request->session()->get('role'),
+                'name' => $request->session()->get('name'),
+                'email' => $request->session()->get('email'),
+            ]);
+        }
+
+        $user = collect(JsonStore::read(JsonStore::privatePath("{$folder}/user.json")))->firstWhere('id', $id);
+        $project = collect(JsonStore::read(JsonStore::privatePath("{$folder}/project.json")))->firstWhere('id', $id);
+
+        abort_if(! $user, 404);
+
+        $user = collect((array) $user)->except(['password', 'signature'])->all();
+
+        return response()->json([
+            'role' => $request->session()->get('role'),
+            'kind' => $folder === 'employeeregistration' ? 'employee' : 'business',
+            'account' => $user,
+            'project' => $project ? collect((array) $project)->except(['password'])->all() : null,
+        ]);
     }
 }

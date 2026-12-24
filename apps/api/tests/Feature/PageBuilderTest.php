@@ -2,7 +2,9 @@
 
 namespace Tests\Feature;
 
+use App\Builder\Legacy;
 use App\Builder\PageBuilder;
+use App\Support\JsonStore;
 use Illuminate\Support\Facades\File;
 use Tests\TestCase;
 
@@ -47,10 +49,8 @@ class PageBuilderTest extends TestCase
         // Each page gets its own section ids.
         $this->assertNotEquals(array_column($this->page('about')['sections'], 'uid'), array_column($this->page('services')['sections'], 'uid'));
 
-        // The current site's page file is written in its old layout.
-        $legacy = json_decode(file_get_contents($this->public.'/json/inner/about.json'), true);
-        $this->assertSame(['section1', 'section2', 'footer'], array_keys($legacy));
-        $this->assertSame('2026 Cadentic', $legacy['footer']['copyright']);
+        // Nothing is written in the old CMS layout any more.
+        $this->assertFileDoesNotExist($this->public.'/json/inner/about.json');
     }
 
     public function test_page_names_must_be_unique_and_safe(): void
@@ -69,8 +69,7 @@ class PageBuilderTest extends TestCase
         $this->asAdmin()->putJson('/api/builder/pages/inner/about/order', ['order' => $new])->assertOk();
 
         $this->assertSame($new, array_column($this->page()['sections'], 'uid'));
-        $legacy = json_decode(file_get_contents($this->public.'/json/inner/about.json'), true);
-        $this->assertSame(['section2', 'section1', 'footer'], array_keys($legacy));
+        $this->assertSame(['section2', 'section1', 'footer'], array_column($this->page()['sections'], 'key'));
     }
 
     public function test_reorder_must_list_every_section_once(): void
@@ -92,8 +91,6 @@ class PageBuilderTest extends TestCase
         foreach (['about', 'services'] as $name) {
             $resolved = $this->getJson("/api/builder/pages/inner/{$name}")->json();
             $this->assertSame('2027 Cadentic', $resolved['sections'][2]['props']['copyright']);
-            $legacy = json_decode(file_get_contents($this->public."/json/inner/{$name}.json"), true);
-            $this->assertSame('2027 Cadentic', $legacy['footer']['copyright']);
         }
 
         $this->getJson('/api/builder/sections/footer/usage')->assertJsonCount(2);
@@ -195,21 +192,21 @@ class PageBuilderTest extends TestCase
         $this->withSession(['role' => 'employee'])->postJson('/api/builder/sections', ['name' => 'x', 'type' => 'x', 'props' => []])->assertForbidden();
     }
 
-    public function test_old_admin_form_saves_are_brought_into_the_builder(): void
+    public function test_old_cms_page_files_are_imported_into_existing_pages(): void
     {
         $this->asAdmin()->postJson('/api/builder/pages/inner', ['name' => 'about'])->assertCreated();
         $before = $this->page()['sections'];
 
-        // What the old landing-page form does: rewrite the page file in the old layout.
-        $legacy = json_decode(file_get_contents($this->public.'/json/inner/about.json'), true);
-        $legacy['section1']['title'] = 'Edited in the old form';
-        file_put_contents($this->public.'/json/inner/about.json', json_encode($legacy));
+        // A page file in the old CMS layout, with one title changed.
+        $this->legacy('json/inner/about.json', [
+            'section1' => ['title' => 'Edited in the old CMS'], 'section2' => ['body' => 'About us'], 'footer' => ['copyright' => '2026 Cadentic'],
+        ]);
 
         app(PageBuilder::class)->importLegacy('inner', 'about');
 
         $after = $this->page()['sections'];
         $this->assertSame(array_column($before, 'uid'), array_column($after, 'uid'));
-        $this->assertSame('Edited in the old form', $after[0]['props']['title']);
+        $this->assertSame('Edited in the old CMS', $after[0]['props']['title']);
         $this->assertSame('footer', $after[2]['ref']);
     }
 
@@ -223,36 +220,52 @@ class PageBuilderTest extends TestCase
         $this->getJson('/api/builder/site')->assertJsonPath('organization.same_as.0', 'https://www.linkedin.com/company/cadentic/');
     }
 
-    public function test_main_pages_keep_their_on_screen_order_in_the_old_layout(): void
+    public function test_old_main_pages_are_imported_in_their_on_screen_order(): void
     {
-        File::ensureDirectoryExists($this->public.'/json/client_main');
         // The old main page orders sections by "id": header 1, crt 2, banner 3.
-        file_put_contents($this->public.'/json/client_main/home.json', json_encode([
+        $this->legacy('json/client_main/home.json', [
             'header' => ['id' => 1], 'banner' => ['id' => 3, 'title' => 'Hi'], 'crt' => ['id' => 2],
-        ]));
+        ]);
 
         $builder = app(PageBuilder::class);
         $builder->saveTemplate('main', ['sections' => []]);
         $builder->importLegacy('main', 'home');
         $this->assertSame(['header', 'crt', 'banner'], array_column($this->getJson('/api/builder/pages/main/home?format=raw')->json('sections'), 'key'));
+    }
 
-        // Move the banner to the top; the old layout's ids follow.
-        $uids = array_column($builder->readPage('main', 'home')['sections'], 'uid');
-        $this->asAdmin()->putJson('/api/builder/pages/main/home/order', ['order' => [$uids[2], $uids[0], $uids[1]]])->assertOk();
+    public function test_the_import_command_reads_an_old_public_folder(): void
+    {
+        $this->legacy('json/inner/inner.json', ['section1' => ['title' => 'Default'], 'footer' => ['copyright' => 'x']]);
+        $this->legacy('json/inner/contact.json', ['section1' => ['title' => 'Contact us'], 'footer' => ['copyright' => 'x']]);
 
-        $legacy = json_decode(file_get_contents($this->public.'/json/client_main/home.json'), true);
-        $this->assertSame(['banner' => 1, 'header' => 2, 'crt' => 3], array_map(fn ($s) => $s['id'], $legacy));
+        $this->artisan('app:builder-import', ['--from' => $this->privateRoot.'/legacy'])->assertSuccessful();
+
+        $this->assertSame('Contact us', $this->getJson('/api/builder/pages/inner/contact')->json('sections.0.props.title'));
+    }
+
+    private function legacy(string $path, array $data): void
+    {
+        Legacy::$from = $this->privateRoot.'/legacy';
+        File::ensureDirectoryExists(dirname($this->privateRoot.'/legacy/'.$path));
+        file_put_contents($this->privateRoot.'/legacy/'.$path, json_encode($data));
+    }
+
+    protected function tearDown(): void
+    {
+        Legacy::$from = null;
+
+        parent::tearDown();
     }
 
     public function test_me_reports_the_signed_in_role(): void
     {
-        $this->getJson('/api/builder/me')->assertExactJson(['role' => null, 'name' => null]);
+        $this->getJson('/api/builder/me')->assertExactJson(['role' => null, 'name' => null, 'email' => null]);
         $this->asAdmin()->getJson('/api/builder/me')->assertJson(['role' => 'admin']);
     }
 
     public function test_admins_can_list_registrations_without_passwords(): void
     {
-        \App\Support\JsonStore::write(\App\Support\JsonStore::privatePath('businessregistration/user.json'), [
+        JsonStore::write(JsonStore::privatePath('businessregistration/user.json'), [
             ['id' => 1, 'name' => 'B', 'email' => 'b@example.com', 'password' => 'hash', 'validated' => false],
         ]);
 

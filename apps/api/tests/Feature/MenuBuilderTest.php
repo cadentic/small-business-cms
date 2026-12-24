@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Builder\Legacy;
 use App\Builder\MenuBuilder;
 use App\Builder\PageBuilder;
 use Illuminate\Support\Facades\File;
@@ -19,7 +20,10 @@ class MenuBuilderTest extends TestCase
         File::ensureDirectoryExists($this->public.'/json');
         $this->app->usePublicPath($this->public);
 
-        file_put_contents($this->public.'/json/toolbar_menu.json', json_encode([
+        // A menu file in the old CMS layout, as the importer reads it.
+        Legacy::$from = $this->privateRoot.'/legacy';
+        File::ensureDirectoryExists($this->privateRoot.'/legacy/json');
+        file_put_contents($this->privateRoot.'/legacy/json/toolbar_menu.json', json_encode([
             ['key' => 1, 'main_title' => 'Partner assistance', 'sub_menu' => [
                 ['key' => 1, 'sub_menu_item_title' => 'Search Answers', 'pathname' => '/searchfaq'],
                 ['key' => 2, 'sub_menu_item_title' => 'Contact us', 'pathname' => '/contact-us'],
@@ -28,6 +32,13 @@ class MenuBuilderTest extends TestCase
         ]));
 
         app(MenuBuilder::class)->importLegacy('toolbar');
+    }
+
+    protected function tearDown(): void
+    {
+        Legacy::$from = null;
+
+        parent::tearDown();
     }
 
     private function menu(): array
@@ -43,13 +54,13 @@ class MenuBuilderTest extends TestCase
         $this->assertSame('/searchfaq', $menu['items'][0]['children'][0]['link']['url']);
     }
 
-    public function test_save_round_trips_to_the_old_layout(): void
+    public function test_save_keeps_the_menu_as_saved(): void
     {
-        $before = json_decode(file_get_contents($this->public.'/json/toolbar_menu.json'), true);
+        $menu = $this->menu();
+        $this->asAdmin()->putJson('/api/builder/menus/toolbar', $menu)->assertOk();
 
-        $this->asAdmin()->putJson('/api/builder/menus/toolbar', $this->menu())->assertOk();
-
-        $this->assertSame($before, json_decode(file_get_contents($this->public.'/json/toolbar_menu.json'), true));
+        $this->assertSame(array_column($menu['items'], 'uid'), array_column($this->menu()['items'], 'uid'));
+        $this->assertFileDoesNotExist($this->public.'/json/toolbar_menu.json');
     }
 
     public function test_items_can_be_moved_and_nested(): void
@@ -67,10 +78,7 @@ class MenuBuilderTest extends TestCase
         $this->assertSame(['Billing', 'Partner assistance'], array_column($menu['items'], 'label'));
         $this->assertSame(['Contact us'], array_column($menu['items'][0]['children'], 'label'));
         $this->assertSame(['Search Answers'], array_column($menu['items'][1]['children'], 'label'));
-
-        $legacy = json_decode(file_get_contents($this->public.'/json/toolbar_menu.json'), true);
-        $this->assertSame('Billing', $legacy[0]['main_title']);
-        $this->assertSame('/contact-us', $legacy[0]['sub_menu'][0]['pathname']);
+        $this->assertSame('/contact-us', $menu['items'][0]['children'][0]['link']['url']);
     }
 
     public function test_an_item_cannot_be_moved_inside_itself(): void

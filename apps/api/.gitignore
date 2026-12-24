@@ -34,3 +34,6 @@ Thumbs.db
 /public/json/product.json
 /public/json/employeeregistration/
 /public/json/businessregistration/
+
+# Files uploaded in the page builder
+/public/uploads/

@@ -1,28 +1,33 @@
 {
     "name": "small-business-cms",
     "private": true,
-    "description": "Small business CMS: Laravel API and Nuxt front end, with JSON page and menu builder content. The Laravel app's own Vue 2 build (apps/api) installs separately until Nuxt replaces it.",
+    "description": "Small business CMS: a Laravel 13 JSON API (apps/api) and a server-rendered Nuxt 4 front end (apps/web), with page and menu builder content kept as JSON files.",
     "workspaces": [
         "packages/*",
         "apps/web"
     ],
     "engines": {
         "node": ">=26.15.1 <27",
-        "npm": ">=11.21.0"
+        "npm": ">=12.2.3"
     },
-    "packageManager": "npm@11.21.3",
+    "packageManager": "npm@12.2.3",
     "scripts": {
         "setup": "npm install && npm run setup:api",
-        "setup:api": "cd apps/api && composer install && npm install --ignore-scripts",
+        "setup:api": "cd apps/api && composer install",
         "dev:api": "cd apps/api && php artisan serve",
         "dev:web": "npm run dev --workspace apps/web",
-        "build": "npm run build:api && npm run build:web",
-        "build:api": "npm --prefix apps/api run build",
+        "build": "npm run build:web",
         "build:web": "npm run build --workspace apps/web",
         "start:web": "npm run start --workspace apps/web",
         "test": "npm run test:api && npm run test:schema && npm run test:web",
         "test:api": "cd apps/api && php artisan test",
         "test:schema": "npm run test --workspace packages/content-schema",
         "test:web": "npm run test --workspace apps/web"
+    },
+    "overrides": {
+        "tar": "^8.2.0",
+        "minimatch": "^11.0.22",
+        "glob": "^14.0.9",
+        "readdir-glob": "^4.0.1"
     }
 }

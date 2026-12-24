@@ -3,11 +3,22 @@
 namespace App\Builder;
 
 /**
- * The page and menu files the current Vue site reads, and how they map to builder templates and menus.
+ * The page and menu files of the old CMS (before the page builder), and how they map to
+ * builder templates and menus. They are only read by `php artisan app:builder-import`.
+ * A copy of the files as they stood at the upgrade is kept in database/legacy-content;
+ * on a live server that still has newer ones in public/, import with --from=public.
  */
 final class Legacy
 {
-    /** builder template id => [folder under public/json, default file name] */
+    /** Folder laid out like the old public/ folder (json/..., menu.json). */
+    public static ?string $from = null;
+
+    public static function path(string $relative): string
+    {
+        return rtrim(self::$from ?? database_path('legacy-content'), '/').'/'.ltrim($relative, '/');
+    }
+
+    /** builder template id => [folder under json/, default file name] */
     public const TEMPLATES = [
         'main' => ['client_main', 'client_main_content'],
         'inner' => ['inner', 'inner'],
@@ -18,7 +29,7 @@ final class Legacy
         'innerblank2' => ['innerblank2', 'innerblank2'],
     ];
 
-    /** Admin landing-page form route prefix => builder template id */
+    /** Old admin form address (/admin/{form}/{page}) => builder template id, for redirects */
     public const FORMS = [
         'formA' => 'main',
         'innerForm' => 'inner',
@@ -29,7 +40,7 @@ final class Legacy
         'innerFormBlank1' => 'innerblank2',
     ];
 
-    /** builder menu id => [path under public/, legacy layout] */
+    /** builder menu id => [path, old layout] */
     public const MENUS = [
         'main' => ['menu.json', 'stages'],
         'main-site' => ['json/menu.json', 'stages'],
@@ -68,7 +79,7 @@ final class Legacy
             return null;
         }
 
-        return public_path('json/'.self::TEMPLATES[$template][0].'/'.$name.'.json');
+        return self::path('json/'.self::TEMPLATES[$template][0].'/'.$name.'.json');
     }
 
     public static function templateFile(string $template): ?string
@@ -79,6 +90,6 @@ final class Legacy
 
         [$folder, $default] = self::TEMPLATES[$template];
 
-        return public_path("json/{$folder}/{$default}.json");
+        return self::path("json/{$folder}/{$default}.json");
     }
 }

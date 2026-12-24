@@ -123,6 +123,46 @@ describe('builder screens', () => {
     });
 });
 
+describe('admin and account screens', () => {
+    const as = (role: string) => ({ headers: { cookie: `stub_role=${role}`, accept: 'text/html' } });
+
+    it('shows the dashboard with counts and transactions to admins only', async () => {
+        expect(await $fetch<string>('/admin')).toContain('Admins only');
+
+        const html = await $fetch<string>('/admin', as('admin'));
+        expect(html).toContain('Dashboard');
+        expect(html).toContain('1 waiting for approval');
+        expect(html).toContain('Waiting Person');
+        expect(html).toContain('Milestone payment');
+        expect(html).not.toContain('Admins only');
+    });
+
+    it('sends the old admin form addresses to the page builder', async () => {
+        const form = await fetch('/admin/formA/client_main_content', { redirect: 'manual' });
+        expect(form.status).toBe(301);
+        expect(form.headers.get('location')).toBe('/builder/pages/main/client_main_content');
+
+        const inner = await fetch('/admin/innerFormBlank1/page1', { redirect: 'manual' });
+        expect(inner.headers.get('location')).toBe('/builder/pages/innerblank2/page1');
+
+        const old = await fetch('/admin/manage/v1/dashboard', { redirect: 'manual' });
+        expect(old.headers.get('location')).toBe('/admin');
+    });
+
+    it('moves the employee dashboard to the account screen', async () => {
+        const res = await fetch('/employee', { redirect: 'manual' });
+        expect(res.status).toBe(301);
+        expect(res.headers.get('location')).toBe('/account');
+
+        expect(await $fetch<string>('/account')).toContain('Please sign in');
+
+        const html = await $fetch<string>('/account', as('employee'));
+        expect(html).toContain('Hello, Esha');
+        expect(html).toContain('waiting for approval');
+        expect(html).toContain('GoldenGate migration');
+    });
+});
+
 describe('other screens', () => {
     it('renders the enquiry, tickets, ticket and search screens', async () => {
         expect(await $fetch<string>('/enquiry')).toContain('Enquiry Us');

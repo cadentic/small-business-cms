@@ -11,8 +11,8 @@
     "require": {
         "php": "^8.3",
         "barryvdh/laravel-dompdf": "^3.1",
-        "guzzlehttp/guzzle": "^7.9",
-        "intervention/image": "^3.11",
+        "guzzlehttp/guzzle": "^8.8",
+        "intervention/image": "^4.4",
         "laravel/framework": "^13.17",
         "laravel/tinker": "^3.0",
         "twilio/sdk": "^8.3"

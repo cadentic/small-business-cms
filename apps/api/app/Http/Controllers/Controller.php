@@ -8,9 +8,9 @@ use Illuminate\Support\Str;
 
 abstract class Controller
 {
-    /** File types the admin landing-page forms may upload into public/. */
+    /** File types the page builder may upload into public/ (no SVG, which can carry scripts). */
     protected const UPLOAD_EXTENSIONS = [
-        'jpg', 'jpeg', 'png', 'gif', 'webp', 'svg',
+        'jpg', 'jpeg', 'png', 'gif', 'webp',
         'mp4', 'webm', 'ogg', 'mov',
     ];
 

@@ -12,9 +12,7 @@ class notification extends Mailable
 {
     use Queueable, SerializesModels;
 
-    public function __construct(public $data)
-    {
-    }
+    public function __construct(public $data) {}
 
     public function envelope(): Envelope
     {

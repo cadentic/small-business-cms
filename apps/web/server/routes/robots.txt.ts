@@ -10,6 +10,7 @@ export default defineEventHandler(async (event) => {
         'Allow: /',
         'Disallow: /admin',
         'Disallow: /builder',
+        'Disallow: /account',
         'Disallow: /api/',
         '',
         `Sitemap: ${site.url}/sitemap.xml`,

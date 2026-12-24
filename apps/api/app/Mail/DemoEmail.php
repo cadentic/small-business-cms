@@ -12,9 +12,7 @@ class DemoEmail extends Mailable
 {
     use Queueable, SerializesModels;
 
-    public function __construct(public $demo)
-    {
-    }
+    public function __construct(public $demo) {}
 
     public function envelope(): Envelope
     {

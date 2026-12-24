@@ -36,10 +36,9 @@ class AuthTest extends TestCase
     {
         $this->seedAdmin();
 
-        $this->from('/login')
-            ->post('/login', ['email' => 'admin@example.com', 'password' => 'nope'])
-            ->assertRedirect('/login')
-            ->assertSessionHas('error', 'Wrong Credentials');
+        $this->postJson('/login', ['email' => 'admin@example.com', 'password' => 'nope'])
+            ->assertStatus(422)
+            ->assertJson(['message' => 'Wrong email or password.']);
 
         $this->assertNull(session('role'));
     }
@@ -51,9 +50,10 @@ class AuthTest extends TestCase
             'mobile' => '9999999999', 'role' => 'business', 'validated' => false,
         ]]);
 
-        $this->from('/login')
-            ->post('/login', ['email' => 'b@example.com', 'password' => 'secret-pass'])
-            ->assertSessionHas('error', 'Your account has not been approved by admin');
+        $this->postJson('/login', ['email' => 'b@example.com', 'password' => 'secret-pass'])
+            ->assertForbidden()
+            ->assertJson(['message' => 'Your account has not been approved yet.']);
+        $this->assertNull(session('role'));
     }
 
     public function test_approved_business_user_signs_in(): void
@@ -65,11 +65,23 @@ class AuthTest extends TestCase
 
         $this->post('/login', ['email' => 'b@example.com', 'password' => 'secret-pass'])
             ->assertOk()->assertSeeText('client');
+
+        // The account dashboard shows the account without its password.
+        $this->getJson('/api/account')
+            ->assertOk()
+            ->assertJsonPath('kind', 'business')
+            ->assertJsonPath('account.email', 'b@example.com')
+            ->assertJsonMissingPath('account.password');
+    }
+
+    public function test_account_needs_a_signed_in_user(): void
+    {
+        $this->getJson('/api/account')->assertForbidden();
     }
 
     public function test_logout_clears_the_session(): void
     {
-        $this->asAdmin()->get('/logout')->assertRedirect('/client_main/client_main_content');
+        $this->asAdmin()->get('/logout')->assertRedirect('/');
         $this->assertNull(session('role'));
     }
 
@@ -116,6 +128,30 @@ class AuthTest extends TestCase
         $this->assertCount(1, $users);
         $this->assertTrue(Hash::check('long-enough', $users[0]->password));
         $this->assertFileExists(JsonStore::privatePath('employeeregistration/signatures/1.png'));
+    }
+
+    public function test_project_details_belong_to_the_account_that_registered_or_signed_in(): void
+    {
+        Mail::fake();
+
+        // Without a registration or sign-in in this session, the form is refused.
+        $this->postJson('/employeeproject', ['name' => 'Spam'])->assertForbidden();
+
+        JsonStore::write(JsonStore::privatePath('employeeregistration/user.json'), [
+            ['id' => 1, 'name' => 'A'], ['id' => 2, 'name' => 'B'],
+        ]);
+
+        // Just registered as account 2.
+        $this->withSession(['registered.employeeregistration' => 2])
+            ->postJson('/employeeproject', ['name' => 'Migration', 'description' => 'GoldenGate'])->assertOk()->assertJson(['id' => 2]);
+
+        // Signed in as account 2 later: the project is replaced, not added again.
+        $this->withSession(['role' => 'employee', 'folder' => 'employeeregistration', 'id' => 2])
+            ->postJson('/employeeproject', ['name' => 'Migration v2'])->assertOk();
+
+        $projects = JsonStore::read(JsonStore::privatePath('employeeregistration/project.json'));
+        $this->assertCount(1, $projects);
+        $this->assertSame('Migration v2', $projects[0]->name);
     }
 
     public function test_signature_must_be_an_image_data_uri(): void

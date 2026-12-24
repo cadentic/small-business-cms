@@ -1,4 +1,4 @@
-// Copied from the old registration forms (apps/api/resources/js/components/login/resources/json).
+// Copied from the old React registration forms (removed; see git history before the Nuxt move).
 export const currencies = {
     "USD": {
         "symbol": "$",
