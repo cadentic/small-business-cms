@@ -154,6 +154,7 @@ export async function startLaravelStub(): Promise<{ url: string; close: () => Pr
         }
         res.statusCode = body === undefined ? 404 : 200;
         res.setHeader('Content-Type', 'application/json');
+        res.setHeader('X-Powered-By', 'PHP/8.3');
         res.end(JSON.stringify(body ?? { message: 'Not found' }));
     });
 

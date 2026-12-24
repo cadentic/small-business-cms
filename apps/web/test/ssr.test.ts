@@ -305,6 +305,10 @@ describe('other screens', () => {
 
 describe('forwarding to Laravel', () => {
     it('passes other paths to the Laravel app', async () => {
-        expect(await $fetch('/hello-from-laravel')).toEqual({ from: 'laravel' });
+        const res = await fetch('/hello-from-laravel');
+        expect(await res.json()).toEqual({ from: 'laravel' });
+        // Laravel's own address and PHP version stay private.
+        expect(res.headers.get('x-powered-by')).toBeNull();
+        expect(res.headers.get('host')).toBeNull();
     });
 });

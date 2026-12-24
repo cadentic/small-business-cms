@@ -40,5 +40,10 @@ export default defineEventHandler((event) => {
             'X-Forwarded-Host': url.host,
             'X-Forwarded-Proto': url.protocol.replace(':', ''),
         },
+        // Don't pass on Laravel's own address or its PHP version to browsers.
+        onResponse(proxied: typeof event) {
+            proxied.node.res.removeHeader('host');
+            proxied.node.res.removeHeader('x-powered-by');
+        },
     });
 });
