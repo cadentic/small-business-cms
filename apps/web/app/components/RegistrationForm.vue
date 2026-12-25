@@ -22,6 +22,10 @@ const agreed = ref(false);
 // The agreement they accept, with its version so the server knows which text it was.
 const { data: agreement, refresh: reloadAgreement } = await useAsyncData('agreement', () => api<{ version: string; title: string; clauses: { key: string; title: string; text: string }[] }>('/api/agreement'));
 
+// The site's published terms and privacy policy, linked at the last step and recorded with the sign-up.
+const { data: legal } = await useAsyncData('legal:list', () => api<{ slug: string; title: string }[]>('/api/legal').catch(() => []), { default: () => [] });
+const siteTerms = computed(() => legal.value.filter((d) => d.slug === 'terms' || d.slug === 'privacy'));
+
 const countryNames = countries.map((c: { name: string }) => c.name).sort();
 const emailOk = computed(() => /.+@.+\..+/.test(account.email));
 
@@ -46,7 +50,7 @@ async function run(action: () => Promise<void>) {
 }
 
 const sendEmailCode = () => run(async () => {
-    await post('/sendemail', guarded({ email: account.email }));
+    await post('/sendemail', await guarded({ email: account.email }));
     emailSent.value = true;
     notice.value = `We sent a code to ${account.email}.`;
 });
@@ -58,7 +62,7 @@ const checkEmailCode = () => run(async () => {
 });
 
 const sendMobileCode = () => run(async () => {
-    await post('/sendotp', guarded({ mobile: details.mobile }));
+    await post('/sendotp', await guarded({ mobile: details.mobile }));
     step.value = 3;
     notice.value = `We sent a code to ${details.mobile}.`;
 });
@@ -78,7 +82,7 @@ const submit = () => run(async () => {
     if (props.kind === 'business') Object.assign(body, { businessName: details.businessName, cinNumber: details.cinNumber, taxNumber: details.taxNumber });
 
     try {
-        await post(props.kind === 'business' ? '/businessregistration' : '/employeeregistration', guarded(body));
+        await post(props.kind === 'business' ? '/businessregistration' : '/employeeregistration', await guarded(body));
     } catch (e: any) {
         // The agreement was changed while they were signing up: show the new text and ask again.
         if (e?.status === 409) {
@@ -164,6 +168,10 @@ const submit = () => run(async () => {
                     <p v-if="!agreement?.clauses?.length">The agreement could not be loaded. Please try again later.</p>
                 </div>
                 <v-checkbox v-model="agreed" :disabled="!agreement?.clauses?.length" hide-details label="I have read the agreement and accept it." class="mb-2" />
+                <p v-if="siteTerms.length" class="text-body-2 mb-4">
+                    By creating an account you also accept our
+                    <template v-for="(d, i) in siteTerms" :key="d.slug"><NuxtLink :to="`/legal/${d.slug}`" target="_blank">{{ d.title }}</NuxtLink>{{ i < siteTerms.length - 1 ? ' and ' : '.' }}</template>
+                </p>
                 <p class="mb-4">Sign below with your mouse or finger.</p>
                 <ClientOnly><SignaturePad v-model="signature" /></ClientOnly>
                 <div class="d-flex mt-4">

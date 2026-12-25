@@ -12,12 +12,14 @@
     },
     "dependencies": {
         "@mdi/font": "^7.4.47",
+        "@sbcms/content-schema": "*",
+        "altcha": "^3.9.2",
+        "altcha-lib": "^2.10.0",
         "nuxt": "^4.7.1",
         "vue": "^3.5.27",
         "vue-draggable-plus": "^0.6.1",
         "vue-router": "^5.0.0",
-        "vuetify": "^4.4.2",
-        "@sbcms/content-schema": "*"
+        "vuetify": "^4.4.2"
     },
     "devDependencies": {
         "@nuxt/test-utils": "^4.5.0",

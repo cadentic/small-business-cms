@@ -1,8 +1,9 @@
 <script setup lang="ts">
-/** Cloudflare Turnstile, shown only when NUXT_PUBLIC_TURNSTILE_SITE_KEY is set. */
+/** Cloudflare Turnstile, shown only when it is set up and the visitor allowed it in the cookie banner. */
 const token = defineModel<string>({ default: '' });
 const siteKey = String(useRuntimeConfig().public.turnstileSiteKey || '');
 const box = ref<HTMLElement | null>(null);
+const widgetId = useState<string | null>('turnstile:id', () => null);
 
 onMounted(async () => {
     if (!siteKey || !box.value) return;
@@ -17,7 +18,7 @@ onMounted(async () => {
             document.head.appendChild(s);
         }).catch(() => null);
     }
-    w.turnstile?.render(box.value, { sitekey: siteKey, callback: (t: string) => (token.value = t), 'expired-callback': () => (token.value = '') });
+    widgetId.value = w.turnstile?.render(box.value, { sitekey: siteKey, callback: (t: string) => (token.value = t), 'expired-callback': () => (token.value = '') });
 });
 </script>
 

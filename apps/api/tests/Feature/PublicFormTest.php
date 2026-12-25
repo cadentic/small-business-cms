@@ -2,6 +2,11 @@
 
 namespace Tests\Feature;
 
+use AltchaOrg\Altcha\Algorithm\Pbkdf2;
+use AltchaOrg\Altcha\Altcha;
+use AltchaOrg\Altcha\Challenge;
+use AltchaOrg\Altcha\CreateChallengeOptions;
+use AltchaOrg\Altcha\SolveChallengeOptions;
 use App\Access\Accounts;
 use App\Mail\DemoEmail;
 use App\Security\ApiKeys;
@@ -118,12 +123,66 @@ class PublicFormTest extends TestCase
     public function test_turnstile_is_checked_when_it_is_set_up(): void
     {
         Mail::fake();
-        config(['services.turnstile.secret' => 'test-secret']);
+        config(['services.turnstile.secret' => 'test-secret', 'cms.captcha.provider' => 'turnstile']);
         Http::fake(['challenges.cloudflare.com/*' => Http::sequence()->push(['success' => false])->push(['success' => true])]);
 
         $this->withVerifiedEmail('asha@example.com')->postJson('/enquiry', $this->enquiry(['cf-turnstile-response' => 'x']))->assertStatus(422);
         $this->withVerifiedEmail('asha@example.com')->postJson('/enquiry', $this->enquiry(['cf-turnstile-response' => 'y']))->assertOk();
-        $this->getJson('/api/forms/start')->assertJson(['turnstile' => true]);
+        $this->getJson('/api/forms/start')->assertJson(['turnstile' => true, 'captcha' => ['provider' => 'turnstile']]);
+    }
+
+    /** Solves an ALTCHA puzzle the way the browser does. */
+    private function solve(array $challenge): string
+    {
+        $altcha = new Altcha(hmacSignatureSecret: 'unused');
+        $solution = $altcha->solveChallenge(new SolveChallengeOptions(
+            algorithm: new Pbkdf2,
+            challenge: Challenge::fromArray($challenge),
+        ));
+
+        return base64_encode(json_encode(['challenge' => $challenge, 'solution' => $solution->toArray()]));
+    }
+
+    public function test_altcha_proof_of_work_is_needed_and_counts_once(): void
+    {
+        Mail::fake();
+        config(['cms.captcha.provider' => 'altcha', 'cms.captcha.altcha_cost' => 10, 'cms.captcha.altcha_min' => 5, 'cms.captcha.altcha_max' => 20]);
+
+        $challenge = $this->getJson('/api/forms/captcha')->assertOk()->assertJsonPath('provider', 'altcha')->json('altcha');
+        $this->assertSame('PBKDF2/SHA-256', $challenge['parameters']['algorithm']);
+        $answer = $this->solve($challenge);
+
+        $this->withVerifiedEmail('asha@example.com')->postJson('/enquiry', $this->enquiry())->assertStatus(422);
+        $this->withVerifiedEmail('asha@example.com')->postJson('/enquiry', $this->enquiry(['altcha' => base64_encode('{"nope":1}')]))->assertStatus(422);
+        $this->withVerifiedEmail('asha@example.com')->postJson('/enquiry', $this->enquiry(['altcha' => $answer]))->assertOk();
+        // The same answer can't be used again.
+        $this->withVerifiedEmail('asha@example.com')->postJson('/enquiry', $this->enquiry(['altcha' => $answer]))->assertStatus(422);
+
+        // A puzzle signed with another key is refused.
+        $other = (new Altcha(hmacSignatureSecret: 'someone-else'))->createChallenge(new CreateChallengeOptions(
+            algorithm: new Pbkdf2, cost: 10, counter: 5, expiresAt: time() + 600,
+        ))->toArray();
+        $this->withVerifiedEmail('asha@example.com')->postJson('/enquiry', $this->enquiry(['altcha' => $this->solve($other)]))->assertStatus(422);
+
+        // Signed-in people and API keys don't solve puzzles.
+        $this->asCustomer('business', 1, 'one@example.com')->postJson('/enquiry', $this->enquiry(['email' => 'one@example.com']))->assertOk();
+    }
+
+    public function test_with_turnstile_set_visitors_who_refuse_its_cookies_still_pass_with_altcha(): void
+    {
+        Mail::fake();
+        config(['services.turnstile.secret' => 'test-secret', 'cms.captcha.provider' => 'turnstile', 'cms.captcha.altcha_cost' => 10, 'cms.captcha.altcha_min' => 5, 'cms.captcha.altcha_max' => 20]);
+        Http::fake();
+
+        $answer = $this->solve($this->getJson('/api/forms/captcha')->json('altcha'));
+        $this->withVerifiedEmail('asha@example.com')->postJson('/enquiry', $this->enquiry(['altcha' => $answer]))->assertOk();
+        Http::assertNothingSent();
+    }
+
+    public function test_an_unknown_captcha_setting_falls_back_to_altcha(): void
+    {
+        config(['cms.captcha.provider' => 'turnstile']);
+        $this->getJson('/api/forms/captcha')->assertJsonPath('provider', 'altcha');
     }
 
     public function test_an_api_key_with_forms_submit_sends_forms_without_a_code(): void

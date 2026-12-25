@@ -7,7 +7,7 @@ useSeoMeta({ title: content.value.title || 'Enquiry', description: 'Send us an e
 
 const api = useLaravel();
 const { me } = await useMe();
-const { guard, body } = usePublicForm();
+const { guard, body, turnstile } = usePublicForm();
 const form = reactive<Record<string, string>>({ name: '', email: '', message: '' });
 const sent = ref(false);
 const error = ref('');
@@ -23,7 +23,7 @@ async function submit() {
     error.value = '';
     try {
         await ensureCsrfCookie();
-        await api('/enquiry', { method: 'POST', body: body(form) });
+        await api('/enquiry', { method: 'POST', body: await body(form) });
         sent.value = true;
     } catch (e: any) {
         if (needsEmailCode(e)) verified.value = false;
@@ -42,8 +42,8 @@ async function submit() {
                 <v-textarea v-if="f.type === 'textarea' || f.model === 'message'" v-model="form[f.model]" :label="plain(f.label)" variant="outlined" rows="4" required />
                 <v-text-field v-else v-model="form[f.model]" :label="plain(f.label)" :type="f.model === 'email' ? 'email' : 'text'" variant="outlined" required />
             </template>
-            <EmailCodeCheck v-if="needsCode" v-model:verified="verified" :email="form.email || ''" :guard="guard" />
-            <TurnstileWidget v-model="guard['cf-turnstile-response']" />
+            <EmailCodeCheck v-if="needsCode" v-model:verified="verified" :email="form.email || ''" :prepare="body" />
+            <TurnstileWidget v-if="turnstile" v-model="guard['cf-turnstile-response']" />
             <v-alert v-if="error" type="error" variant="tonal" density="compact" class="mb-4">{{ error }}</v-alert>
             <v-btn type="submit" :disabled="needsCode && !verified" :color="content.button?.color || 'primary'" variant="flat">{{ content.button?.label || 'Submit' }}</v-btn>
         </v-form>

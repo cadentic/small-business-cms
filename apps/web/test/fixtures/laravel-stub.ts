@@ -46,6 +46,7 @@ const pages: Record<string, any> = {
             { uid: 'l3', key: 'appbar', type: 'appbar', props: { nav: [{ link: '#about', text: 'About' }], contact: { label: 'Talk to us', option: ['Sales', 'Support'] } } },
             { uid: 'l4', key: 'about', type: 'about', props: { id: 'about', title: 'Who we are', tabs: [{ text: 'Mission' }, { text: 'Team' }], tabcontents: [{ title: 'Our mission', description1: 'Make IT easy.' }, { title: 'Our team', description1: 'Twelve engineers.' }] } },
             { uid: 'l5', key: 'offerings', type: 'offerings', props: { title: 'What we offer', contents: [{ image: '../assets/images/db.png', title: 'Databases', description: 'Oracle and PostgreSQL care.' }, { title: 'Cloud', description: 'AWS and GCP.' }] } },
+            { uid: 'l9', key: 'carousel', type: 'carousel', props: { title: 'Watch', items: [{ iframe: 'https://www.youtube.com/embed/abc123' }] } },
             { uid: 'l6', key: 'contactarea', type: 'contactarea', props: { title: 'Get in touch', inputs: [{ type: 'text', name: 'first_name', label: 'First name' }, { type: 'email', name: 'email', label: 'Email' }], region: ['India'], inquirytype: ['Sales'], button: { label: 'Send message' } } },
         ],
     },
@@ -76,7 +77,7 @@ const dashboard = {
 function route(path: string, role: string | null): unknown | undefined {
     if (path === '/api/builder/me') {
         const permissions: Record<string, string[]> = {
-            admin: ['dashboard.view', 'pages.edit', 'pages.publish', 'tickets.view', 'tickets.reply', 'enquiries.view', 'registrations.view', 'invoices.view', 'transactions.view', 'users.manage', 'api_keys.manage'],
+            admin: ['dashboard.view', 'pages.edit', 'pages.publish', 'tickets.view', 'tickets.reply', 'enquiries.view', 'registrations.view', 'invoices.view', 'transactions.view', 'users.manage', 'api_keys.manage', 'legal.edit'],
             editor: ['dashboard.view', 'pages.edit'],
             employee: ['own.account', 'own.invoices', 'own.tickets'],
         };
@@ -125,6 +126,12 @@ function route(path: string, role: string | null): unknown | undefined {
             ? { employee: [], business: [{ id: 1, kind: 'business', name: 'Bina Rao', email: 'bina@example.com', date: '24 Dec 2026', status: 'pending' }] }
             : undefined;
     }
+    if (path === '/api/legal') return [{ slug: 'terms', title: 'Terms of Service', version: 2, effective_date: '2027-01-01' }];
+    if (path === '/api/legal/terms') return { slug: 'terms', title: 'Terms of Service', version: 2, current_version: 2, effective_date: '2027-01-01', published_at: '2026-12-25T10:00:00Z', body: '## Your account\nKeep your **password** private.\n- No spam\n- <script>alert(1)</script>', versions: [{ version: 2, effective_date: '2027-01-01' }, { version: 1, effective_date: '2026-06-01' }] };
+    if (path === '/api/builder/legal') {
+        return role === 'admin' ? [{ slug: 'terms', draft: { title: 'Terms of Service', body: '[DRAFT - NEEDS YOUR LEGAL REVIEW]\nText', effective_date: null }, published: null, history: [] }] : undefined;
+    }
+    if (path === '/api/forms/start') return { token: 't', turnstile: false, captcha: { provider: 'altcha', altcha: null } };
     if (path === '/api/builder/api-keys') {
         return role === 'admin'
             ? { keys: [{ id: 'k1', name: 'Claude desktop', prefix: 'sbcms_abcdef', owner: 'staff:admin@example.com', scopes: ['pages.edit'], created_at: '2026-12-25T09:00:00Z', expires_at: null, last_used_at: null, revoked_at: null, status: 'active' }], scopes: { 'pages.edit': 'Change pages', 'forms.submit': 'Send forms' }, calls: [{ at: '2026-12-25T09:10:00Z', key_name: 'Claude desktop', tool: 'list_enquiries', ok: true, injection_warning: true }] }

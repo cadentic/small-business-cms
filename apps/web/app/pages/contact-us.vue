@@ -7,7 +7,7 @@ useSeoMeta({ title: content.value.title || 'New ticket', description: 'Raise a s
 
 const api = useLaravel();
 const { me } = await useMe();
-const { guard, body } = usePublicForm();
+const { guard, body, turnstile } = usePublicForm();
 const verified = ref(false);
 // Signed-in customers are known already; guests confirm their email with a code.
 const needsCode = computed(() => !me.value?.email);
@@ -24,7 +24,7 @@ async function submit() {
     busy.value = true;
     try {
         await ensureCsrfCookie();
-        created.value = await api<{ number: string; link: string }>('/contact-us', { method: 'POST', body: withFiles(body(form), files.value) });
+        created.value = await api<{ number: string; link: string }>('/contact-us', { method: 'POST', body: withFiles(await body(form), files.value) });
     } catch (e: any) {
         if (needsEmailCode(e)) verified.value = false;
         error.value = errorText(e, 'The ticket could not be created. Please fill in the required fields.');
@@ -51,8 +51,8 @@ async function submit() {
             </template>
             <v-file-input v-model="files" :label="fileLabel" :accept="TICKET_FILE_ACCEPT" :rules="TICKET_FILE_RULES" multiple chips show-size variant="outlined" prepend-icon="mdi-paperclip" hint="Pictures, PDF, Word, Excel, text or zip, up to 5 files of 10 MB each" persistent-hint class="mb-4" />
             <p class="mb-4 text-medium-emphasis">{{ plain(content.content?.paragraph) }}</p>
-            <EmailCodeCheck v-if="needsCode" v-model:verified="verified" :email="form.mail || ''" :guard="guard" />
-            <TurnstileWidget v-model="guard['cf-turnstile-response']" />
+            <EmailCodeCheck v-if="needsCode" v-model:verified="verified" :email="form.mail || ''" :prepare="body" />
+            <TurnstileWidget v-if="turnstile" v-model="guard['cf-turnstile-response']" />
             <v-alert v-if="error" type="error" variant="tonal" density="compact" class="mb-4">{{ error }}</v-alert>
             <v-btn type="submit" :disabled="needsCode && !verified" :loading="busy" :color="content.content?.button?.color || 'success'" variant="flat">{{ content.content?.button?.label || 'Submit' }}</v-btn>
         </v-form>

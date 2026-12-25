@@ -168,14 +168,44 @@ support ticket and sign-up (plus the requests for email and texted codes). On ea
   person can (3 seconds), are refused.
 - **Limits:** each address may send each form 10 times an hour, messages may hold at most 3 links, and
   every route has its own rate limit per visitor address.
-- **Turnstile (optional):** set `TURNSTILE_SECRET_KEY` in `apps/api/.env` and
-  `NUXT_PUBLIC_TURNSTILE_SITE_KEY` in `apps/web/.env` to add Cloudflare Turnstile to the forms.
+- **Not a robot check:** by default the browser solves an [ALTCHA](https://altcha.org) proof-of-work
+  puzzle signed by the server. It runs on this site, sets no cookies and asks nothing of the visitor;
+  each solved puzzle is accepted once. To use Cloudflare Turnstile instead, set `CMS_CAPTCHA=turnstile`
+  and `TURNSTILE_SECRET_KEY` in `apps/api/.env` and `NUXT_PUBLIC_TURNSTILE_SITE_KEY` in `apps/web/.env`.
+  Turnstile then shows only to visitors who allowed it in the cookie banner; everyone else still passes
+  with ALTCHA. `CMS_CAPTCHA=none` turns the check off (email codes and the other checks stay).
 - **API keys:** a program can send the enquiry and ticket forms without a browser or email code by
   sending an API key with the `forms.submit` scope as `Authorization: Bearer <key>`.
 
 A guest's replies on their own ticket need the secret link that was emailed to them, which already
 proves the address. The limits are set with the `CMS_FORM_*` and `CMS_EMAIL_CODE*` settings in
 `apps/api/.env.example`.
+
+## Cookie consent
+
+Every public page shows a cookie banner until the visitor chooses **Accept all**, **Only what's needed** or
+picks with **Choose**, and **Cookie settings** at the bottom of every page opens it again. Cookies the site
+needs (the session, the form protection token and the choice itself) are always on. Videos from YouTube
+and Vimeo, and Cloudflare Turnstile when it is used, load only after a yes; until then a video shows a
+button that allows videos and plays it. YouTube videos use the privacy-enhanced youtube-nocookie.com
+address. The choice is kept for six months in the `sbcms_consent` cookie, and each choice is recorded as
+proof of consent in `consents/` in the private data folder (a random id, the choices, the cookie policy
+version, the time and a keyed hash of the address, never the address itself).
+
+## Legal pages
+
+Terms of Service, Privacy Policy and Cookie Policy are edited on **Legal pages** (`/builder/legal`) by staff
+with the "Edit and publish the legal pages" permission, and more pages (a refund policy, say) can be added.
+Each page has a draft and published versions: publishing makes the draft the next version with the date it
+takes effect, the last 20 versions stay readable at `/legal/{page}?version=N`, and visitors only ever see
+published text. Published pages are linked at the bottom of every page, from the cookie banner and at the
+last step of sign-up, and each sign-up records the terms and privacy versions it accepted.
+
+The pages start with **starter text that is not legal advice**. It is marked as a draft, has the parts to
+fill in [in brackets], and can't be published until the draft notice at the top is removed, so it is
+reviewed first (by a lawyer if you can). The text uses `## ` for headings, `- ` for list items and
+`**bold**`; nothing else is read as formatting, so no HTML or scripts can be added. The pages live in
+`legal/` in the content folder.
 
 ## MCP connector
 
@@ -225,7 +255,7 @@ The code was checked against the OWASP Top 10 (2021). What protects each area:
 | Broken access control | Every staff action checks a permission; customers see only their own invoices and tickets; guests reach a ticket only with its secret link; API keys are limited to their scopes and their owner's current permissions |
 | Cryptographic failures | Passwords are bcrypt hashes, API keys and ticket links are kept as SHA-256 hashes, email codes are hashed in the session; session cookies are HTTPS-only when `APP_URL` is https, and HTTPS answers send HSTS |
 | Injection | No database queries or shell commands; file names are checked against fixed patterns; Blade and Vue escape all text; page content can't hold `javascript:`, `data:` (other than pictures) or similar links; PDFs are built with scripts and remote files turned off |
-| Insecure design | Public forms need an email code and pass spam checks; page edits are drafts until published; the connector can't delete or change people, roles, keys or money |
+| Insecure design | Public forms need an email code, an ALTCHA (or Turnstile) check and pass spam checks; page edits are drafts until published; the connector can't delete or change people, roles, keys or money |
 | Security misconfiguration | Security headers on every answer, and a Content-Security-Policy with a fresh nonce on every page, so only the site's own scripts run; `APP_DEBUG=false` in the example settings; Laravel's address and PHP version are not passed to browsers |
 | Vulnerable components | Laravel 13 and Nuxt 4; `composer audit` and `npm audit` found no known advisories on 25 Dec 2026 (run both before each release) |
 | Identification and authentication | Five wrong passwords lock an address for 15 minutes; unknown and known emails get the same answer and timing; sessions are renewed on sign-in and ended on sign-out, which is a POST |

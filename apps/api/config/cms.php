@@ -56,6 +56,17 @@ return [
     ],
 
     /*
+    | The "not a robot" check on public forms: altcha (default, runs on this site, no
+    | cookies), turnstile (Cloudflare, for visitors who allow it; others get ALTCHA) or none.
+    */
+    'captcha' => [
+        'provider' => env('CMS_CAPTCHA', 'altcha'),
+        'altcha_cost' => (int) env('CMS_ALTCHA_COST', 1000),
+        'altcha_min' => (int) env('CMS_ALTCHA_MIN', 300),
+        'altcha_max' => (int) env('CMS_ALTCHA_MAX', 1500),
+    ],
+
+    /*
     | The MCP connector at /api/mcp (see README, "MCP connector").
     */
     'mcp' => [

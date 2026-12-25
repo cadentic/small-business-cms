@@ -11,6 +11,7 @@ const nav = [
     { to: '/builder/menus', title: 'Menus', icon: 'mdi-menu', permission: 'menus.edit' },
     { to: '/builder/media', title: 'Images and videos', icon: 'mdi-image-multiple-outline', permission: 'media.upload' },
     { to: '/builder/site', title: 'Site and SEO', icon: 'mdi-earth', permission: 'site.edit' },
+    { to: '/builder/legal', title: 'Legal pages', icon: 'mdi-scale-balance', permission: 'legal.edit' },
     { to: '/builder/tickets', title: 'Support tickets', icon: 'mdi-lifebuoy', permission: 'tickets.view' },
     { to: '/builder/enquiries', title: 'Enquiries', icon: 'mdi-email-outline', permission: 'enquiries.view' },
     { to: '/builder/whatsapp', title: 'WhatsApp choices', icon: 'mdi-whatsapp', permission: 'enquiries.view' },

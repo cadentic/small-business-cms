@@ -9,6 +9,7 @@ use App\Http\Controllers\Builder\RegistrationController;
 use App\Http\Controllers\EnquiryController;
 use App\Http\Controllers\IndexController;
 use App\Http\Controllers\InvoiceController;
+use App\Http\Controllers\LegalController;
 use App\Http\Controllers\MailController;
 use App\Http\Controllers\TicketController;
 use App\Http\Controllers\WhatsAppController;
@@ -55,6 +56,7 @@ Route::post('/validateemail', [MailController::class, 'validateEmail'])->middlew
 
 // Public forms: email code (unless signed in or sent with an API key) and spam checks.
 Route::get('/api/forms/start', [MailController::class, 'start'])->middleware('throttle:60,1');
+Route::get('/api/forms/captcha', [MailController::class, 'captcha'])->middleware('throttle:60,1');
 Route::post('/enquiry', [EnquiryController::class, 'post'])->middleware(['throttle:10,1', 'public.form:email']);
 
 // WhatsApp choices, for numbers confirmed by a texted code or a signed-in account.
@@ -104,6 +106,13 @@ Route::controller(InvoiceController::class)->prefix('api')->group(function () {
 });
 
 Route::get('/api/agreement', [IndexController::class, 'agreement']);
+
+// Legal pages (terms, privacy, cookies) and the cookie banner's consent records.
+Route::controller(LegalController::class)->group(function () {
+    Route::get('/api/legal', 'index');
+    Route::get('/api/legal/{slug}', 'show')->where('slug', '[a-z0-9][a-z0-9-]{0,59}');
+    Route::post('/api/consent', 'consent')->middleware('throttle:20,1');
+});
 
 // Sign-ups: look at one, approve it or decline it (POST, with a reason when declining).
 Route::controller(RegistrationController::class)->prefix('api/builder/registrations/{kind}/{id}')->group(function () {
@@ -180,6 +189,14 @@ Route::prefix('api/builder')->group(function () {
             Route::get('enquiries', 'index')->middleware('can:enquiries.view');
             Route::post('enquiries/{enquiry}/reply', 'reply')->middleware('can:enquiries.reply');
             Route::put('enquiries/{enquiry}/status', 'status')->middleware('can:enquiries.reply');
+        });
+
+        Route::controller(LegalController::class)->middleware('can:legal.edit')->prefix('legal')->group(function () {
+            Route::get('/', 'admin');
+            Route::post('/', 'store');
+            Route::put('{slug}', 'update')->where('slug', '[a-z0-9][a-z0-9-]{0,59}');
+            Route::post('{slug}/publish', 'publish')->where('slug', '[a-z0-9][a-z0-9-]{0,59}');
+            Route::post('{slug}/unpublish', 'unpublish')->where('slug', '[a-z0-9][a-z0-9-]{0,59}');
         });
 
         Route::controller(ApiKeyController::class)->middleware('can:api_keys.manage')->group(function () {

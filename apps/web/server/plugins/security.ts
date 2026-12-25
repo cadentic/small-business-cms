@@ -37,10 +37,11 @@ export default defineNitroPlugin((nitroApp) => {
         const policy = [
             "default-src 'self'",
             `script-src 'self' 'nonce-${nonce}'${cloudflare}`,
-            "style-src 'self' 'unsafe-inline'",
+            // Font Awesome's stylesheet and fonts come from jsDelivr (see layouts/site.vue).
+            "style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net",
             "img-src 'self' data: https:",
             "media-src 'self' https:",
-            "font-src 'self' data:",
+            "font-src 'self' data: https://cdn.jsdelivr.net",
             `frame-src https://www.youtube.com https://www.youtube-nocookie.com https://player.vimeo.com${cloudflare}`,
             "connect-src 'self'",
             "object-src 'none'",

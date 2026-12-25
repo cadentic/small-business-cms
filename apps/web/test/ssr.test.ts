@@ -367,4 +367,35 @@ describe('security', () => {
         const html = await $fetch<string>('/client_inner4/landing');
         expect(html).not.toMatch(/href="\s*javascript:/i);
     });
+
+    it('shows published legal pages safely, with their version and date', async () => {
+        const html = (await $fetch<string>('/legal/terms')).replace(/<!--[^>]*-->/g, '');
+        expect(html).toContain('Terms of Service');
+        expect(html).toContain('Version 2, in effect from');
+        expect(html).toMatch(/<h2[^>]*>Your account<\/h2>/);
+        expect(html).toContain('&lt;script&gt;alert(1)&lt;/script&gt;');
+        expect(html).toMatch(/<strong[^>]*>password<\/strong>/);
+        expect(html).not.toContain('<script>alert(1)</script>');
+        expect(html).toContain('version 1');
+        // Every public page links the legal pages and the cookie settings.
+        const home = await $fetch<string>('/');
+        expect(home).toContain('href="/legal/terms"');
+        expect(home).toContain('Cookie settings');
+    });
+
+    it('shows the legal pages screen with the draft warning to staff', async () => {
+        const html = await $fetch<string>('/builder/legal', { headers: { cookie: 'stub_role=admin' } });
+        expect(html).toContain('Legal pages');
+        expect(html).toContain('This is starter text, not legal advice.');
+    });
+
+    it('holds videos back until the visitor allows them', async () => {
+        const html = await $fetch<string>('/client_inner4/landing');
+        expect(html).not.toMatch(/<iframe[^>]+(youtube|vimeo)/);
+    });
+
+    it('allows the font stylesheet in the content security policy', async () => {
+        const csp = (await fetch('/')).headers.get('content-security-policy') ?? '';
+        expect(csp).toContain('style-src \'self\' \'unsafe-inline\' https://cdn.jsdelivr.net');
+    });
 });

@@ -34,7 +34,7 @@ async function run(action: () => Promise<void>) {
 }
 
 const sendCode = () => run(async () => {
-    await api('/sendotp', { method: 'POST', body: guarded({ mobile: digits.value }) });
+    await api('/sendotp', { method: 'POST', body: await guarded({ mobile: digits.value }) });
     codeSent.value = true;
     notice.value = `We texted a code to ${phone.value}.`;
 });

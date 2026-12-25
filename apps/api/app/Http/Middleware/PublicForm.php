@@ -4,9 +4,9 @@ namespace App\Http\Middleware;
 
 use App\Access\Access;
 use App\Security\ApiKeys;
+use App\Security\Captcha;
 use App\Security\EmailCode;
 use App\Security\FormToken;
-use App\Security\Turnstile;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
@@ -23,8 +23,9 @@ use Symfony\Component\HttpFoundation\Response;
  * - Signed-in people skip the email code and the browser checks: their address is known.
  * - Programs with an API key holding "forms.submit" skip them too, at their own rate limit.
  * - Everyone else must leave the hidden "website" field empty, send the form token the
- *   page was given (and not faster than a person could type), pass Turnstile when it is
- *   set up, and have confirmed the email address with a code in this session.
+ *   page was given (and not faster than a person could type), pass the robot check
+ *   (ALTCHA or Turnstile, see App\Security\Captcha) and have confirmed the email
+ *   address with a code in this session.
  * - Each address may send each form only so many times an hour, and links are limited.
  */
 class PublicForm
@@ -61,8 +62,8 @@ class PublicForm
                     : 'This form has expired. Reload the page and try again.');
             }
 
-            if (! Turnstile::passes($request)) {
-                return $this->refuse($request, 'turnstile', 'Please complete the check that you are not a robot.');
+            if (! Captcha::passes($request)) {
+                return $this->refuse($request, 'captcha', 'The check that you are not a robot did not pass. Please try again.');
             }
         }
 
@@ -105,7 +106,7 @@ class PublicForm
             return null;
         }
 
-        $text = collect($request->except(['form_token', 'cf-turnstile-response', 'turnstile_token', 'signature', '_token']))
+        $text = collect($request->except(['form_token', 'cf-turnstile-response', 'turnstile_token', 'altcha', 'signature', '_token']))
             ->flatten()->filter(fn ($v) => is_string($v))->implode("\n");
 
         return preg_match_all('#(https?://|www\.)#i', $text) > $max

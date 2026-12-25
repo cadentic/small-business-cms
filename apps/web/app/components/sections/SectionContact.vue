@@ -4,7 +4,7 @@ const p = defineProps<{ props: Record<string, any> }>();
 
 const api = useLaravel();
 const { me } = await useMe();
-const { guard, body } = usePublicForm();
+const { guard, body, turnstile } = usePublicForm();
 const verified = ref(false);
 const needsCode = computed(() => !me.value?.email);
 const inputs = computed(() =>
@@ -40,7 +40,7 @@ async function send() {
         await ensureCsrfCookie();
         await api('/enquiry', {
             method: 'POST',
-            body: body({ name: nameText.value || 'Website visitor', email: emailValue.value, message: [message.value, ...extra].filter(Boolean).join('\n') }),
+            body: await body({ name: nameText.value || 'Website visitor', email: emailValue.value, message: [message.value, ...extra].filter(Boolean).join('\n') }),
         });
         state.value = 'sent';
     } catch (e: any) {
@@ -67,8 +67,8 @@ async function send() {
                     <v-col v-if="types.length" cols="12" sm="6"><v-select v-model="kind" :items="types" label="Enquiry type" variant="outlined" /></v-col>
                     <v-col cols="12"><v-textarea v-model="message" :label="sText(props.message?.placeholder) || 'Message'" variant="outlined" rows="4" auto-grow required /></v-col>
                 </v-row>
-                <EmailCodeCheck v-if="needsCode" v-model:verified="verified" :email="emailValue" :guard="guard" />
-                <TurnstileWidget v-model="guard['cf-turnstile-response']" />
+                <EmailCodeCheck v-if="needsCode" v-model:verified="verified" :email="emailValue" :prepare="body" />
+                <TurnstileWidget v-if="turnstile" v-model="guard['cf-turnstile-response']" />
                 <v-alert v-if="state === 'error'" type="error" variant="tonal" density="compact" class="mb-4">{{ errorMessage }}</v-alert>
                 <v-btn type="submit" color="primary" size="large" rounded="pill" :disabled="needsCode && !verified" :loading="state === 'busy'">{{ sText(props.button?.label) || 'Send' }}</v-btn>
             </v-form>

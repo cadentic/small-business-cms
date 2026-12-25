@@ -7,6 +7,7 @@ use App\Security\EmailCode;
 use App\Services\Msg91;
 use App\Support\Agreement;
 use App\Support\JsonStore;
+use App\Support\Legal;
 use App\Support\Notify;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\File;
@@ -77,6 +78,9 @@ class IndexController extends Controller
             // What they accepted, when and from where, in case the agreement is ever disputed.
             'acceptance' => [
                 'version' => Agreement::version(),
+                // The site's terms and privacy policy shown at sign-up, when published.
+                'terms_version' => Legal::publishedVersion('terms'),
+                'privacy_version' => Legal::publishedVersion('privacy'),
                 'accepted_at' => now()->toIso8601String(),
                 'ip' => $request->ip(),
                 'user_agent' => substr((string) $request->userAgent(), 0, 300),

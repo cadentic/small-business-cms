@@ -15,6 +15,7 @@ const NUXT_PATHS = [
     /^\/(account|employee)\/?$/,
     /^\/(_nuxt|__nuxt)/,
     /^\/(sitemap\.xml|robots\.txt|llms\.txt|llms-full\.txt)$/,
+    /^\/legal\/[a-z0-9][a-z0-9-]{0,59}\/?$/,
 ];
 
 /** Screens that Nuxt shows, while the forms on them still post to Laravel at the same address. */

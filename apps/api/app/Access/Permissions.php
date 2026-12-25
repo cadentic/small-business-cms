@@ -17,6 +17,7 @@ final class Permissions
         'menus.edit' => 'Edit menus',
         'media.upload' => 'Upload images and videos',
         'site.edit' => 'Change site settings and SEO',
+        'legal.edit' => 'Edit and publish the legal pages (terms, privacy, cookies)',
         'tickets.view' => 'Read every support ticket',
         'tickets.reply' => 'Reply to tickets and change their status',
         'enquiries.view' => 'Read enquiries',
@@ -41,7 +42,7 @@ final class Permissions
             'dashboard.view', 'pages.edit', 'pages.publish', 'menus.edit', 'media.upload', 'site.edit',
             'tickets.view', 'tickets.reply', 'enquiries.view', 'enquiries.reply',
             'registrations.view', 'registrations.approve', 'invoices.view', 'invoices.manage',
-            'transactions.view', 'users.manage', 'api_keys.manage',
+            'transactions.view', 'users.manage', 'api_keys.manage', 'legal.edit',
         ]],
         'editor' => ['name' => 'Editor', 'staff' => true, 'permissions' => [
             'dashboard.view', 'pages.edit', 'pages.publish', 'menus.edit', 'media.upload', 'site.edit',

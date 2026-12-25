@@ -3,7 +3,7 @@
  * Confirms a visitor's email address with a six-digit code before a public form is sent.
  * Signed-in people never see it. Emits "update:verified" once the code is right.
  */
-const props = defineProps<{ email: string; guard: Record<string, unknown> }>();
+const props = defineProps<{ email: string; prepare: (fields: Record<string, unknown>) => Promise<Record<string, unknown>> }>();
 const verified = defineModel<boolean>('verified', { default: false });
 
 const api = useLaravel();
@@ -28,7 +28,7 @@ async function send() {
     busy.value = true;
     try {
         await ensureCsrfCookie();
-        await api('/sendemail', { method: 'POST', body: { email: props.email.trim(), ...props.guard } });
+        await api('/sendemail', { method: 'POST', body: await props.prepare({ email: props.email.trim() }) });
         sent.value = true;
         sentTo.value = props.email.trim().toLowerCase();
     } catch (e: any) {
