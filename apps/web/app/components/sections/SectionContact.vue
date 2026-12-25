@@ -3,6 +3,10 @@
 const p = defineProps<{ props: Record<string, any> }>();
 
 const api = useLaravel();
+const { me } = await useMe();
+const { guard, body } = usePublicForm();
+const verified = ref(false);
+const needsCode = computed(() => !me.value?.email);
 const inputs = computed(() =>
     (p.props.inputs ?? []).filter((i: any) => typeof i?.name === 'string').map((i: any) => ({ name: i.name, label: sText(i.label || i.placeholder) || i.name, type: i.type === 'email' ? 'email' : i.type === 'tel' ? 'tel' : 'text' })),
 );
@@ -13,8 +17,10 @@ const region = ref<string | null>(null);
 const kind = ref<string | null>(null);
 const message = ref('');
 const state = ref<'idle' | 'busy' | 'sent' | 'error'>('idle');
+const errorMessage = ref('');
 
 const emailField = computed(() => inputs.value.find((i: any) => i.type === 'email' || /mail/i.test(i.name))?.name);
+const emailValue = computed(() => (emailField.value ? values[emailField.value] ?? '' : ''));
 const nameText = computed(() =>
     inputs.value
         .filter((i: any) => /name/i.test(i.name))
@@ -23,23 +29,23 @@ const nameText = computed(() =>
         .join(' '),
 );
 
-onMounted(ensureCsrfCookie);
-
 async function send() {
     state.value = 'busy';
     try {
-        await ensureCsrfCookie();
         const extra = inputs.value
             .filter((i: any) => i.name !== emailField.value && !/name/i.test(i.name) && values[i.name])
             .map((i: any) => `${i.label}: ${values[i.name]}`);
         if (region.value) extra.push(`Region: ${region.value}`);
         if (kind.value) extra.push(`Enquiry type: ${kind.value}`);
+        await ensureCsrfCookie();
         await api('/enquiry', {
             method: 'POST',
-            body: { name: nameText.value || 'Website visitor', email: emailField.value ? values[emailField.value] : '', message: [message.value, ...extra].filter(Boolean).join('\n') },
+            body: body({ name: nameText.value || 'Website visitor', email: emailValue.value, message: [message.value, ...extra].filter(Boolean).join('\n') }),
         });
         state.value = 'sent';
-    } catch {
+    } catch (e: any) {
+        if (needsEmailCode(e)) verified.value = false;
+        errorMessage.value = errorText(e, 'The message could not be sent. Please check your email address and try again.');
         state.value = 'error';
     }
 }
@@ -52,6 +58,7 @@ async function send() {
             <p v-if="sText(props.description)" class="cms-paragraph mb-6">{{ sText(props.description) }}</p>
             <v-alert v-if="state === 'sent'" type="success" variant="tonal">Thank you. We'll get back to you soon.</v-alert>
             <v-form v-else @submit.prevent="send">
+                <HoneypotField v-model="guard.website" />
                 <v-row>
                     <v-col v-for="i in inputs" :key="i.name" cols="12" sm="6">
                         <v-text-field v-model="values[i.name]" :label="i.label" :type="i.type" variant="outlined" :required="i.name === emailField" />
@@ -60,8 +67,10 @@ async function send() {
                     <v-col v-if="types.length" cols="12" sm="6"><v-select v-model="kind" :items="types" label="Enquiry type" variant="outlined" /></v-col>
                     <v-col cols="12"><v-textarea v-model="message" :label="sText(props.message?.placeholder) || 'Message'" variant="outlined" rows="4" auto-grow required /></v-col>
                 </v-row>
-                <v-alert v-if="state === 'error'" type="error" variant="tonal" density="compact" class="mb-4">The message could not be sent. Please check your email address and try again.</v-alert>
-                <v-btn type="submit" color="primary" size="large" rounded="pill" :loading="state === 'busy'">{{ sText(props.button?.label) || 'Send' }}</v-btn>
+                <EmailCodeCheck v-if="needsCode" v-model:verified="verified" :email="emailValue" :guard="guard" />
+                <TurnstileWidget v-model="guard['cf-turnstile-response']" />
+                <v-alert v-if="state === 'error'" type="error" variant="tonal" density="compact" class="mb-4">{{ errorMessage }}</v-alert>
+                <v-btn type="submit" color="primary" size="large" rounded="pill" :disabled="needsCode && !verified" :loading="state === 'busy'">{{ sText(props.button?.label) || 'Send' }}</v-btn>
             </v-form>
         </v-container>
     </div>

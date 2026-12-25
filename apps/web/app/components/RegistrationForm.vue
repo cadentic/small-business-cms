@@ -6,6 +6,7 @@
 const props = defineProps<{ kind: 'employee' | 'business' }>();
 
 const api = useLaravel();
+const { guard, body: guarded } = usePublicForm();
 const step = ref(1);
 const busy = ref(false);
 const error = ref('');
@@ -45,7 +46,7 @@ async function run(action: () => Promise<void>) {
 }
 
 const sendEmailCode = () => run(async () => {
-    await post('/sendemail', { email: account.email });
+    await post('/sendemail', guarded({ email: account.email }));
     emailSent.value = true;
     notice.value = `We sent a code to ${account.email}.`;
 });
@@ -57,7 +58,7 @@ const checkEmailCode = () => run(async () => {
 });
 
 const sendMobileCode = () => run(async () => {
-    await post('/sendotp', { mobile: details.mobile });
+    await post('/sendotp', guarded({ mobile: details.mobile }));
     step.value = 3;
     notice.value = `We sent a code to ${details.mobile}.`;
 });
@@ -77,7 +78,7 @@ const submit = () => run(async () => {
     if (props.kind === 'business') Object.assign(body, { businessName: details.businessName, cinNumber: details.cinNumber, taxNumber: details.taxNumber });
 
     try {
-        await post(props.kind === 'business' ? '/businessregistration' : '/employeeregistration', body);
+        await post(props.kind === 'business' ? '/businessregistration' : '/employeeregistration', guarded(body));
     } catch (e: any) {
         // The agreement was changed while they were signing up: show the new text and ask again.
         if (e?.status === 409) {
@@ -105,12 +106,13 @@ const submit = () => run(async () => {
         <v-card class="pa-4">
             <div class="text-overline mb-2">Step {{ step }} of 4</div>
 
+            <HoneypotField v-model="guard.website" />
             <template v-if="step === 1">
                 <h2 class="text-h6 mb-4">Your account</h2>
                 <v-text-field v-model="account.email" label="Email" type="email" autocomplete="email" variant="outlined" />
                 <v-text-field v-model="account.password" label="Password (at least 8 characters)" type="password" autocomplete="new-password" variant="outlined" />
                 <v-btn :disabled="!emailOk || busy" variant="tonal" class="mb-4" @click="sendEmailCode">{{ emailSent ? 'Send the code again' : 'Send me a code' }}</v-btn>
-                <v-text-field v-if="emailSent" v-model="account.emailotp" label="Code from the email" inputmode="numeric" variant="outlined" />
+                <v-text-field v-if="emailSent" v-model="account.emailotp" label="Six-digit code from the email" autocomplete="one-time-code" inputmode="numeric" variant="outlined" />
                 <div class="d-flex"><v-spacer /><v-btn color="primary" variant="flat" :loading="busy" :disabled="!emailSent || !account.emailotp || account.password.length < 8" @click="checkEmailCode">Next</v-btn></div>
             </template>
 

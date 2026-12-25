@@ -24,8 +24,8 @@ use Illuminate\Support\Str;
 Artisan::command('app:admin-user {email} {--name=} {--roles=super_admin : Comma-separated role ids}', function (string $email) {
     $password = $this->secret('Password for '.$email);
 
-    if (strlen((string) $password) < 8) {
-        $this->error('Use a password of at least 8 characters.');
+    if (strlen((string) $password) < 10) {
+        $this->error('Use a password of at least 10 characters.');
 
         return 1;
     }

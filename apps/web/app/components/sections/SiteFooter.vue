@@ -19,7 +19,7 @@ const background = computed(() => p.props.style?.bgcolor || p.props.bgcolor || '
                 <v-col v-for="(links, i) in columns" :key="i" cols="6" md="3">
                     <ul class="list-unstyled" style="list-style: none; padding: 0">
                         <li v-for="(link, j) in links" :key="j" class="mb-2">
-                            <a :href="link.link || link.url || '#'">{{ link.text }}</a>
+                            <a :href="safeHref(link.link || link.url) ?? '#'">{{ link.text }}</a>
                         </li>
                     </ul>
                 </v-col>
@@ -28,7 +28,7 @@ const background = computed(() => p.props.style?.bgcolor || p.props.bgcolor || '
                 <a
                     v-for="(icon, i) in social"
                     :key="i"
-                    :href="icon.link || icon.url || '#'"
+                    :href="safeHref(icon.link || icon.url) ?? '#'"
                     :style="{ background: icon.bgcolor }"
                     :aria-label="String(icon.class || '').replace(/^fa\s+fa-/, '')"
                 >

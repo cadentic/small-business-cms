@@ -36,6 +36,12 @@ abstract class TestCase extends BaseTestCase
         File::copyDirectory(base_path('content'), $this->privateRoot.'/content');
     }
 
+    /** A visitor who confirmed these addresses with an email code in this session. */
+    protected function withVerifiedEmail(string ...$emails): static
+    {
+        return $this->withSession(['verified_emails' => array_fill_keys(array_map('strtolower', $emails), now()->addHour()->timestamp)]);
+    }
+
     /** A signed-in super admin, as sessions from before roles carried it. */
     protected function asAdmin(): static
     {

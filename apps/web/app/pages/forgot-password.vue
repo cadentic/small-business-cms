@@ -12,7 +12,7 @@ useSeoMeta({ title: 'Forgot your password?', robots: 'noindex' });
         <v-alert type="info" variant="tonal" class="mb-6">To reset your password, please raise a ticket and our team will help you.</v-alert>
         <v-btn to="/contact-us" color="primary" variant="flat" class="mb-6">Raise a ticket</v-btn>
         <ul>
-            <li v-for="(link, i) in content.footer_links ?? []" :key="i"><a :href="link.url">{{ link.title }}</a></li>
+            <li v-for="(link, i) in content.footer_links ?? []" :key="i"><a :href="safeHref(link.url)">{{ link.title }}</a></li>
         </ul>
     </v-container>
 </template>

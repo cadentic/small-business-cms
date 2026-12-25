@@ -133,6 +133,37 @@ final class Tickets
         return ['ticket' => $ticket, 'token' => $token];
     }
 
+    /**
+     * Opens a ticket, attaches its files and tells staff and the customer (with the
+     * customer's secret link). Returns the ticket, its token and the link.
+     *
+     * @return array{ticket: array, token: string, link: string}
+     */
+    public static function open(array $fields, array $firstMessage, array $files = []): array
+    {
+        $fields = array_filter($fields, fn ($v) => $v !== null);
+        ['ticket' => $ticket, 'token' => $token] = self::create($fields, $firstMessage);
+
+        if ($files) {
+            $ticket = self::attachToFirst($ticket['number'], self::storeFiles($ticket['number'], $files));
+        }
+
+        $link = self::link($ticket);
+
+        Notify::staff('tickets.reply', "New support ticket {$ticket['number']}", array_filter([
+            "From: {$ticket['name']} <{$ticket['email']}>",
+            "Subject: {$ticket['subject']}",
+            isset($fields['via']) ? "Sent with the API key \"{$fields['via']}\"" : null,
+        ]), Notify::url("/builder/tickets?open={$ticket['number']}"), 'Open the ticket');
+
+        Notify::person($ticket['email'], "We received your ticket {$ticket['number']}", [
+            "Subject: {$ticket['subject']}",
+            'Keep this email: the link below lets you read our answers and reply.',
+        ], $link, 'View your ticket');
+
+        return ['ticket' => $ticket, 'token' => $token, 'link' => $link];
+    }
+
     /** Adds a message (and an optional status) to a ticket under its lock. */
     public static function addMessage(string $number, string $from, string $author, array $message, ?string $status = null): array
     {

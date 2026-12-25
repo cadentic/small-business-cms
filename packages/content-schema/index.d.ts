@@ -132,3 +132,6 @@ export declare function checkPage(page: unknown): string[];
 export declare function checkSections(sections: unknown): string[];
 export declare function checkMenu(menu: unknown): string[];
 export declare function sectionText(props: unknown, out?: string[]): string[];
+
+/** Text with hidden characters, HTML comments and control characters removed. */
+export function visibleText(text: unknown): string;

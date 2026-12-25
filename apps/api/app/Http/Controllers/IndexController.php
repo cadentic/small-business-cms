@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Access\Accounts;
+use App\Security\EmailCode;
 use App\Services\Msg91;
 use App\Support\Agreement;
 use App\Support\JsonStore;
@@ -10,6 +11,8 @@ use App\Support\Notify;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\RateLimiter;
 use Intervention\Image\Drivers\Gd\Driver as GdDriver;
 use Intervention\Image\ImageManager;
 
@@ -106,7 +109,7 @@ class IndexController extends Controller
     {
         $session = $request->session();
 
-        if (strcasecmp((string) $session->get('verified_email'), (string) $request->input('email')) !== 0) {
+        if (! EmailCode::isVerified($request, (string) $request->input('email'))) {
             abort(422, 'Please verify your email first.');
         }
 
@@ -208,11 +211,26 @@ class IndexController extends Controller
             'password' => ['required', 'string', 'max:255'],
         ]);
 
+        // Five wrong passwords for one address lock it for fifteen minutes, from any address.
+        $lock = 'login:'.hash('sha256', strtolower(trim((string) $request->input('email'))));
+        if (RateLimiter::tooManyAttempts($lock, 5)) {
+            Log::warning('Sign-in locked after repeated failures.', ['ip' => $request->ip()]);
+
+            return response()->json(['message' => 'Too many wrong passwords. Try again in '.ceil(RateLimiter::availableIn($lock) / 60).' minutes, or raise a ticket.'], 429);
+        }
+
         $found = Accounts::byEmail((string) $request->input('email'));
 
-        if (! $found || ! Hash::check((string) $request->input('password'), (string) ($found['record']['password'] ?? ''))) {
+        // Hash even when there is no such account, so timing doesn't show which emails exist.
+        $hash = (string) ($found['record']['password'] ?? '$2y$12$AeT2KJr729DMgEw3PzoEs.whgvTqLWgQKq3/OkryAvOA9iuPk72tm');
+        if (! Hash::check((string) $request->input('password'), $hash) || ! $found) {
+            RateLimiter::hit($lock, 900);
+            Log::notice('Failed sign-in.', ['ip' => $request->ip(), 'known_account' => (bool) $found]);
+
             return response()->json(['message' => 'Wrong email or password.'], 422);
         }
+
+        RateLimiter::clear($lock);
 
         $account = $found['account'];
 
@@ -222,6 +240,8 @@ class IndexController extends Controller
         if ($account['status'] !== 'approved') {
             return response()->json(['message' => 'Your account has not been approved yet.'], 403);
         }
+
+        Log::info('Signed in.', ['account' => $account['ref'], 'ip' => $request->ip()]);
 
         $this->startSession($request, [
             'account_ref' => $account['ref'],

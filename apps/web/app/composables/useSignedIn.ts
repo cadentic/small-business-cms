@@ -29,3 +29,10 @@ export async function useSignedIn() {
 
     return computed(() => me.value?.role ?? null);
 }
+
+/** Signs out (a POST, so another site can't sign people out with a link) and opens the home page. */
+export async function signOut() {
+    await ensureCsrfCookie();
+    await useLaravel()('/logout', { method: 'POST' }).catch(() => null);
+    window.location.href = '/';
+}

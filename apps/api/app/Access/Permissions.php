@@ -28,6 +28,7 @@ final class Permissions
         'transactions.view' => 'See transaction history',
         'users.manage' => 'Add staff and give people roles',
         'roles.manage' => 'Change what each role may do',
+        'api_keys.manage' => 'Issue and revoke API keys for the MCP connector and forms',
         'own.account' => 'Use their own account screen',
         'own.invoices' => 'See invoices addressed to them',
         'own.tickets' => 'See and update their own support tickets',
@@ -40,7 +41,7 @@ final class Permissions
             'dashboard.view', 'pages.edit', 'pages.publish', 'menus.edit', 'media.upload', 'site.edit',
             'tickets.view', 'tickets.reply', 'enquiries.view', 'enquiries.reply',
             'registrations.view', 'registrations.approve', 'invoices.view', 'invoices.manage',
-            'transactions.view', 'users.manage',
+            'transactions.view', 'users.manage', 'api_keys.manage',
         ]],
         'editor' => ['name' => 'Editor', 'staff' => true, 'permissions' => [
             'dashboard.view', 'pages.edit', 'pages.publish', 'menus.edit', 'media.upload', 'site.edit',

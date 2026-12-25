@@ -20,7 +20,7 @@ const results = computed(() => {
         <v-text-field v-model="q" label="Search" prepend-inner-icon="mdi-magnify" variant="outlined" clearable />
         <h2 class="text-h6 my-4">{{ q ? 'Results' : answers.title || 'Popular questions' }}</h2>
         <v-list lines="two">
-            <v-list-item v-for="(item, i) in results" :key="i" :href="item.link" target="_blank" rel="noopener" :title="item.content" :subtitle="item.title" />
+            <v-list-item v-for="(item, i) in results" :key="i" :href="safeHref(item.link)" target="_blank" rel="noopener" :title="item.content" :subtitle="item.title" />
             <v-list-item v-if="!results.length" title="Nothing matches yet. Try other words, or raise a ticket." to="/contact-us" />
         </v-list>
     </v-container>

@@ -13,6 +13,13 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        // PDFs (agreements, invoices) are built from our own templates: no scripts, PHP or remote files.
+        config([
+            'dompdf.options.enable_javascript' => false,
+            'dompdf.options.enable_remote' => false,
+            'dompdf.options.enable_php' => false,
+        ]);
+
         // One gate per permission. The app has no Laravel users, so the user argument is
         // optional and the session's account decides (see App\Access\Access).
         foreach (array_keys(Permissions::ALL) as $permission) {

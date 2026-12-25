@@ -1,4 +1,5 @@
-import { getMethod, getRequestURL, proxyRequest } from 'h3';
+import type { H3Event } from 'h3';
+import { getMethod, getRequestHeader, getRequestIP, getRequestURL, proxyRequest } from 'h3';
 import { laravelUrl } from '../utils/laravel';
 
 /**
@@ -37,6 +38,9 @@ export default defineEventHandler((event) => {
 
     return proxyRequest(event, laravelUrl(event) + url.pathname + url.search, {
         headers: {
+            // The visitor's own address, for Laravel's rate limits and logs (TRUSTED_PROXIES).
+            // Any X-Forwarded-For the visitor sent is replaced, so it can't be faked.
+            'X-Forwarded-For': visitorIp(event),
             'X-Forwarded-Host': url.host,
             'X-Forwarded-Proto': url.protocol.replace(':', ''),
         },
@@ -47,3 +51,16 @@ export default defineEventHandler((event) => {
         },
     });
 });
+
+/**
+ * The visitor's address: the connection's own, or with NUXT_TRUST_PROXY the one the load
+ * balancer in front of Nuxt added (the last X-Forwarded-For entry, which visitors can't set).
+ */
+function visitorIp(event: H3Event): string {
+    if (useRuntimeConfig(event).trustProxy) {
+        const forwarded = String(getRequestHeader(event, 'x-forwarded-for') ?? '').split(',').map((s) => s.trim()).filter(Boolean);
+        if (forwarded.length) return forwarded[forwarded.length - 1]!;
+    }
+
+    return getRequestIP(event) ?? '';
+}

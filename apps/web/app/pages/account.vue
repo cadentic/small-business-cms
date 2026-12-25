@@ -63,7 +63,7 @@ const projectForm = computed(() => (data.value?.kind === 'business' ? '/business
                     <v-list density="compact">
                         <v-list-item to="/invoices" prepend-icon="mdi-receipt-text-outline" title="Your invoices" />
                         <v-list-item to="/contact" prepend-icon="mdi-lifebuoy" title="Support tickets" />
-                        <v-list-item href="/logout" prepend-icon="mdi-logout" title="Sign out" />
+                        <v-list-item prepend-icon="mdi-logout" title="Sign out" @click="signOut" />
                     </v-list>
                 </v-card>
             </v-col>

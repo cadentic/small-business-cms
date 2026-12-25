@@ -15,12 +15,13 @@ final class Access
     {
         $request ??= request();
 
-        if (! $request->hasSession()) {
-            return null;
-        }
-
+        // Set for this request already (or by the MCP connector, which has no session).
         if ($request->attributes->has('sbcms.account')) {
             return $request->attributes->get('sbcms.account');
+        }
+
+        if (! $request->hasSession()) {
+            return null;
         }
 
         $session = $request->session();

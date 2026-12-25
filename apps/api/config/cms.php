@@ -42,4 +42,27 @@ return [
     'backup_path' => env('CMS_BACKUP_PATH') ?: null,
     'backup_keep' => (int) (env('CMS_BACKUP_KEEP') ?: 14),
 
+    /*
+    | Spam protection on the public forms (enquiry, support ticket, sign-up, email codes).
+    | People who aren't signed in must confirm their email with a code first.
+    */
+    'forms' => [
+        'min_seconds' => (int) env('CMS_FORM_MIN_SECONDS', 3),
+        'max_links' => (int) env('CMS_FORM_MAX_LINKS', 3),
+        'per_email_hour' => (int) env('CMS_FORM_PER_EMAIL_HOUR', 10),
+        'codes_per_email_hour' => (int) env('CMS_EMAIL_CODES_PER_HOUR', 5),
+        'code_minutes' => (int) env('CMS_EMAIL_CODE_MINUTES', 10),
+        'verified_minutes' => (int) env('CMS_EMAIL_CODE_KEEP_MINUTES', 60),
+    ],
+
+    /*
+    | The MCP connector at /api/mcp (see README, "MCP connector").
+    */
+    'mcp' => [
+        'enabled' => (bool) env('CMS_MCP_ENABLED', true),
+        'allowed_origins' => env('CMS_MCP_ALLOWED_ORIGINS', ''),
+        'per_minute' => (int) env('CMS_MCP_PER_MINUTE', 60),
+        'writes_per_minute' => (int) env('CMS_MCP_WRITES_PER_MINUTE', 20),
+    ],
+
 ];

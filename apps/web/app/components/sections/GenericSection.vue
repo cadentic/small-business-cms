@@ -81,7 +81,7 @@ const anchor = computed(() => (typeof p.props?.id === 'string' ? p.props.id : un
 
             <ul v-for="list in linkLists" :key="list.key" class="cms-links mb-4">
                 <li v-for="(link, j) in list.links" :key="j">
-                    <a :href="link.link || link.url || '#'">{{ link.text }}</a>
+                    <a :href="safeHref(link.link || link.url) ?? '#'">{{ link.text }}</a>
                 </li>
             </ul>
 

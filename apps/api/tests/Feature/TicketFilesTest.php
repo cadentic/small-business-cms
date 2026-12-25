@@ -10,7 +10,7 @@ class TicketFilesTest extends TestCase
 {
     private function open(array $files): array
     {
-        return $this->post('/contact-us', ['subject' => 'Printer', 'mail' => 'asha@example.com', 'details' => 'It jams', 'files' => $files], ['Accept' => 'application/json'])
+        return $this->withVerifiedEmail('asha@example.com', 'a@example.com')->post('/contact-us', ['subject' => 'Printer', 'mail' => 'asha@example.com', 'details' => 'It jams', 'files' => $files], ['Accept' => 'application/json'])
             ->assertCreated()->json();
     }
 
@@ -35,13 +35,13 @@ class TicketFilesTest extends TestCase
 
     public function test_only_safe_kinds_of_file_up_to_five_are_accepted(): void
     {
-        $this->post('/contact-us', ['subject' => 'x', 'mail' => 'a@example.com', 'files' => [UploadedFile::fake()->create('page.html', 1, 'text/html')]], ['Accept' => 'application/json'])
+        $this->withVerifiedEmail('asha@example.com', 'a@example.com')->post('/contact-us', ['subject' => 'x', 'mail' => 'a@example.com', 'files' => [UploadedFile::fake()->create('page.html', 1, 'text/html')]], ['Accept' => 'application/json'])
             ->assertStatus(422)->assertJsonValidationErrors('files.0');
-        $this->post('/contact-us', ['subject' => 'x', 'mail' => 'a@example.com', 'files' => [UploadedFile::fake()->create('run.php', 1)]], ['Accept' => 'application/json'])
+        $this->withVerifiedEmail('asha@example.com', 'a@example.com')->post('/contact-us', ['subject' => 'x', 'mail' => 'a@example.com', 'files' => [UploadedFile::fake()->create('run.php', 1)]], ['Accept' => 'application/json'])
             ->assertStatus(422);
-        $this->post('/contact-us', ['subject' => 'x', 'mail' => 'a@example.com', 'files' => array_fill(0, 6, UploadedFile::fake()->image('a.png'))], ['Accept' => 'application/json'])
+        $this->withVerifiedEmail('asha@example.com', 'a@example.com')->post('/contact-us', ['subject' => 'x', 'mail' => 'a@example.com', 'files' => array_fill(0, 6, UploadedFile::fake()->image('a.png'))], ['Accept' => 'application/json'])
             ->assertStatus(422)->assertJsonValidationErrors('files');
-        $this->post('/contact-us', ['subject' => 'x', 'mail' => 'a@example.com', 'files' => [UploadedFile::fake()->create('big.pdf', 11000, 'application/pdf')]], ['Accept' => 'application/json'])
+        $this->withVerifiedEmail('asha@example.com', 'a@example.com')->post('/contact-us', ['subject' => 'x', 'mail' => 'a@example.com', 'files' => [UploadedFile::fake()->create('big.pdf', 11000, 'application/pdf')]], ['Accept' => 'application/json'])
             ->assertStatus(422);
     }
 

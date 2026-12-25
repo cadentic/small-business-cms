@@ -39,7 +39,7 @@ class TicketController extends Controller
             'subject' => ['required', 'string', 'max:255'],
             'firstname' => ['nullable', 'string', 'max:100'],
             'lastname' => ['nullable', 'string', 'max:100'],
-            'mail' => ['nullable', 'email', 'max:255'],
+            'mail' => ['nullable', 'email:rfc', 'max:255'],
             'company' => ['nullable', 'string', 'max:200'],
             'category' => ['nullable', 'string', 'max:100'],
             'country' => ['nullable', 'string', 'max:100'],
@@ -51,7 +51,7 @@ class TicketController extends Controller
         $email = $account['email'] ?? ($data['mail'] ?? null);
         abort_if(! $email, 422, 'Enter your email address so we can answer you.');
 
-        ['ticket' => $ticket, 'token' => $token] = Tickets::create([
+        $opened = Tickets::open([
             'subject' => $data['subject'],
             'name' => trim(($data['firstname'] ?? '').' '.($data['lastname'] ?? '')) ?: ($account['name'] ?? ''),
             'email' => $email,
@@ -59,26 +59,13 @@ class TicketController extends Controller
             'category' => $data['category'] ?? null,
             'country' => $data['country'] ?? null,
             'owner' => ($account && $account['kind'] !== 'staff') ? $account['ref'] ?? "{$account['kind']}:{$account['id']}" : null,
+            'via' => $request->attributes->get('sbcms.form_key')['name'] ?? null,
         ], [
             'body' => $data['details'] ?? '',
             'additional' => $data['additional'] ?? null,
-        ]);
+        ], $request->hasFile('files') ? (array) $request->file('files') : []);
 
-        if ($request->hasFile('files')) {
-            $ticket = Tickets::attachToFirst($ticket['number'], Tickets::storeFiles($ticket['number'], (array) $request->file('files')));
-        }
-
-        $link = Tickets::link($ticket);
-
-        Notify::staff('tickets.reply', "New support ticket {$ticket['number']}", [
-            "From: {$ticket['name']} <{$ticket['email']}>",
-            "Subject: {$ticket['subject']}",
-        ], Notify::url("/builder/tickets?open={$ticket['number']}"), 'Open the ticket');
-
-        Notify::person($ticket['email'], "We received your ticket {$ticket['number']}", [
-            "Subject: {$ticket['subject']}",
-            'Keep this email: the link below lets you read our answers and reply.',
-        ], $link, 'View your ticket');
+        ['ticket' => $ticket, 'token' => $token, 'link' => $link] = $opened;
 
         return response()->json(['number' => $ticket['number'], 'token' => $token, 'link' => $link], 201);
     }

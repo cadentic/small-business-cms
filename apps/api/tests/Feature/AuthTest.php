@@ -82,7 +82,8 @@ class AuthTest extends TestCase
 
     public function test_logout_clears_the_session(): void
     {
-        $this->asAdmin()->get('/logout')->assertRedirect('/');
+        $this->asAdmin()->post('/logout')->assertRedirect('/');
+        $this->get('/logout')->assertStatus(405);
         $this->assertNull(session('role'));
     }
 

@@ -12,7 +12,12 @@ export default defineNuxtConfig({
             // Public address of the site, for canonical links, Open Graph, sitemap and llms.txt.
             // Set NUXT_PUBLIC_SITE_URL in production; site.json's url is used when this is empty.
             siteUrl: '',
+            // Cloudflare Turnstile site key for the public forms (NUXT_PUBLIC_TURNSTILE_SITE_KEY).
+            // Leave empty to use only the email code and the other spam checks.
+            turnstileSiteKey: '',
         },
+        // Set NUXT_TRUST_PROXY=true only when a load balancer in front of Nuxt sets X-Forwarded-For.
+        trustProxy: false,
     },
 
     css: ['@mdi/font/css/materialdesignicons.css', 'vuetify/styles', '~/assets/site.css'],

@@ -1,5 +1,8 @@
 <?php
 
+use App\Http\Middleware\PublicForm;
+use App\Http\Middleware\SecurityHeaders;
+use App\Http\Middleware\ThrottlePerRoute;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -14,9 +17,17 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         // Proxies to trust for X-Forwarded-* headers (for example "*" behind a load balancer).
+        // Behind the Nuxt server, set this to the Nuxt server's address (127.0.0.1 when both run
+        // on one machine), so rate limits and logs see each visitor's own address.
         if ($proxies = env('TRUSTED_PROXIES')) {
             $middleware->trustProxies(at: $proxies === '*' ? '*' : explode(',', $proxies));
         }
+
+        $middleware->append(SecurityHeaders::class);
+        $middleware->alias([
+            'public.form' => PublicForm::class,
+            'throttle' => ThrottlePerRoute::class,
+        ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

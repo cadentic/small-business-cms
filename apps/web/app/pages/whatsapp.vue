@@ -5,6 +5,7 @@ const { data: content } = await useContent<{ title?: string; items?: string[]; p
 useSeoMeta({ title: 'WhatsApp notifications', robots: 'noindex' });
 
 const api = useLaravel();
+const { body: guarded } = usePublicForm();
 // The number this visitor has confirmed (by a texted code, or the mobile on their signed-in account).
 const { data: mine, refresh } = await useAsyncData('whatsapp:mine', () => api<{ phone: string | null; opted_in: boolean | null }>('/api/whatsapp').catch(() => ({ phone: null, opted_in: null })));
 
@@ -33,7 +34,7 @@ async function run(action: () => Promise<void>) {
 }
 
 const sendCode = () => run(async () => {
-    await api('/sendotp', { method: 'POST', body: { mobile: digits.value } });
+    await api('/sendotp', { method: 'POST', body: guarded({ mobile: digits.value }) });
     codeSent.value = true;
     notice.value = `We texted a code to ${phone.value}.`;
 });

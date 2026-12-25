@@ -19,6 +19,7 @@ const nav = [
     { to: '/builder/products', title: 'Products', icon: 'mdi-package-variant', permission: 'invoices.manage' },
     { to: '/builder/billing', title: 'Billing details', icon: 'mdi-domain', permission: 'invoices.manage' },
     { to: '/builder/users', title: 'People and roles', icon: 'mdi-account-key-outline', permission: 'users.manage' },
+    { to: '/builder/api-keys', title: 'API keys and MCP', icon: 'mdi-key-chain-variant', permission: 'api_keys.manage' },
 ];
 const items = computed(() => nav.filter((n) => can(n.permission)));
 </script>
@@ -35,7 +36,7 @@ const items = computed(() => nav.filter((n) => can(n.permission)));
                 <template #append>
                     <v-list nav density="comfortable">
                         <v-list-item href="/" prepend-icon="mdi-open-in-new" title="View site" />
-                        <v-list-item href="/logout" prepend-icon="mdi-logout" title="Sign out" />
+                        <v-list-item prepend-icon="mdi-logout" title="Sign out" @click="signOut" />
                     </v-list>
                 </template>
             </v-navigation-drawer>

@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Builder\AccessController;
 use App\Http\Controllers\Builder\AdminController as DashboardController;
+use App\Http\Controllers\Builder\ApiKeyController;
 use App\Http\Controllers\Builder\MenuController;
 use App\Http\Controllers\Builder\PageController;
 use App\Http\Controllers\Builder\RegistrationController;
@@ -36,22 +37,25 @@ Route::pattern('menu', '[A-Za-z0-9_-]{1,80}');
 */
 Route::controller(IndexController::class)->group(function () {
     // Registration
-    Route::post('/employeeregistration', 'postLoginOne')->middleware('throttle:10,1');
-    Route::post('/businessregistration', 'postLoginThree')->middleware('throttle:10,1');
+    Route::post('/employeeregistration', 'postLoginOne')->middleware(['throttle:10,1', 'public.form:email']);
+    Route::post('/businessregistration', 'postLoginThree')->middleware(['throttle:10,1', 'public.form:email']);
     Route::post('/businessproject', 'postLoginTwo')->middleware('throttle:10,1');
     Route::post('/employeeproject', 'postLoginFour')->middleware('throttle:10,1');
-    Route::post('/sendotp', 'sendOtp')->middleware('throttle:5,1');
+    Route::post('/sendotp', 'sendOtp')->middleware(['throttle:5,1', 'public.form:mobile,code']);
     Route::post('/validateotp', 'validateOtp')->middleware('throttle:10,1');
 
     // Sign in
     Route::post('/login', 'login')->middleware('throttle:10,1');
-    Route::get('/logout', 'logout');
+    Route::post('/logout', 'logout');
 });
 
-Route::post('/sendemail', [MailController::class, 'sendEmail'])->middleware('throttle:5,1');
+// Email codes for the public forms. Sending one passes the same spam checks as the forms.
+Route::post('/sendemail', [MailController::class, 'sendEmail'])->middleware(['throttle:5,1', 'public.form:email,code']);
 Route::post('/validateemail', [MailController::class, 'validateEmail'])->middleware('throttle:10,1');
 
-Route::post('/enquiry', [EnquiryController::class, 'post'])->middleware('throttle:10,1');
+// Public forms: email code (unless signed in or sent with an API key) and spam checks.
+Route::get('/api/forms/start', [MailController::class, 'start'])->middleware('throttle:60,1');
+Route::post('/enquiry', [EnquiryController::class, 'post'])->middleware(['throttle:10,1', 'public.form:email']);
 
 // WhatsApp choices, for numbers confirmed by a texted code or a signed-in account.
 Route::get('/api/whatsapp', [WhatsAppController::class, 'show']);
@@ -60,7 +64,7 @@ Route::get('/api/builder/whatsapp', [WhatsAppController::class, 'index'])->middl
 
 // Support tickets: anyone may open one; reading and replying is checked per ticket.
 Route::controller(TicketController::class)->group(function () {
-    Route::post('contact-us', 'store')->middleware('throttle:5,1');
+    Route::post('contact-us', 'store')->middleware(['throttle:5,1', 'public.form:mail']);
     Route::post('contact/{ticket}', 'update')->middleware('throttle:10,1');
     Route::get('api/tickets', 'index');
     Route::get('api/tickets/{ticket}', 'show')->middleware('throttle:60,1');
@@ -176,6 +180,12 @@ Route::prefix('api/builder')->group(function () {
             Route::get('enquiries', 'index')->middleware('can:enquiries.view');
             Route::post('enquiries/{enquiry}/reply', 'reply')->middleware('can:enquiries.reply');
             Route::put('enquiries/{enquiry}/status', 'status')->middleware('can:enquiries.reply');
+        });
+
+        Route::controller(ApiKeyController::class)->middleware('can:api_keys.manage')->group(function () {
+            Route::get('api-keys', 'index');
+            Route::post('api-keys', 'store');
+            Route::delete('api-keys/{key}', 'destroy')->where('key', '[0-9a-z]{26}');
         });
 
         Route::controller(AccessController::class)->group(function () {

@@ -18,7 +18,7 @@ class TicketTest extends TestCase
 
     private function open(array $extra = []): array
     {
-        return $this->postJson('/contact-us', ['subject' => 'Printer jams', 'firstname' => 'Asha', 'mail' => 'asha@example.com', 'details' => 'It jams on page 2'] + $extra)
+        return $this->withVerifiedEmail('asha@example.com')->postJson('/contact-us', ['subject' => 'Printer jams', 'firstname' => 'Asha', 'mail' => 'asha@example.com', 'details' => 'It jams on page 2'] + $extra)
             ->assertCreated()->json();
     }
 

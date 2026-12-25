@@ -15,7 +15,7 @@ class EnquiryTest extends TestCase
         $this->asStaff('support');
         $this->flushSession();
 
-        $this->postJson('/enquiry', ['name' => 'A', 'email' => 'a@example.com', 'message' => 'Hi', 'topic' => 'Sales'])->assertOk();
+        $this->withVerifiedEmail('a@example.com', 'b@example.com')->postJson('/enquiry', ['name' => 'A', 'email' => 'a@example.com', 'message' => 'Hi', 'topic' => 'Sales'])->assertOk();
         $this->postJson('/enquiry', ['name' => 'B', 'email' => 'b@example.com', 'message' => 'Hello'])->assertOk();
 
         $saved = JsonStore::readArray(JsonStore::privatePath('enquiry.json'));
@@ -28,7 +28,7 @@ class EnquiryTest extends TestCase
     public function test_staff_answer_an_enquiry_and_set_its_status(): void
     {
         Mail::fake();
-        $this->postJson('/enquiry', ['name' => 'A', 'email' => 'a@example.com', 'message' => 'Hi'])->assertOk();
+        $this->withVerifiedEmail('a@example.com')->postJson('/enquiry', ['name' => 'A', 'email' => 'a@example.com', 'message' => 'Hi'])->assertOk();
         $id = JsonStore::readArray(JsonStore::privatePath('enquiry.json'))[0]['id'];
 
         $this->asStaff('support')->postJson("/api/builder/enquiries/{$id}/reply", ['message' => 'Thanks, we will call you'])

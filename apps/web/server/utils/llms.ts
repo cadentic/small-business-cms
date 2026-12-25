@@ -1,5 +1,5 @@
 import type { H3Event } from 'h3';
-import { pagePath, sectionText } from '@sbcms/content-schema';
+import { pagePath, sectionText, visibleText } from '@sbcms/content-schema';
 import type { Page, ResolvedSection } from '@sbcms/content-schema';
 import { fromLaravel } from './laravel';
 import { loadIndexablePages, loadSite } from './site';
@@ -29,7 +29,7 @@ export async function buildLlms(event: H3Event, full: boolean): Promise<string> 
         }
         lines.push('', '## Optional', '', `- [Full text of every page](${site.url}/llms-full.txt)`, '');
 
-        return lines.join('\n');
+        return visibleText(lines.join('\n'));
     }
 
     for (const { url, page } of pages) {
@@ -44,5 +44,6 @@ export async function buildLlms(event: H3Event, full: boolean): Promise<string> 
         }
     }
 
-    return lines.join('\n');
+    // Models read this file: nothing hidden from people (invisible characters, HTML comments) goes in it.
+    return visibleText(lines.join('\n'));
 }

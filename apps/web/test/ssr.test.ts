@@ -16,7 +16,7 @@ await setup({
 afterAll(() => stub.close());
 
 const jsonLd = (html: string) => {
-    const match = html.match(/<script type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/);
+    const match = html.match(/<script[^>]*type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/);
     return match ? JSON.parse(match[1]) : null;
 };
 
@@ -310,5 +310,61 @@ describe('forwarding to Laravel', () => {
         // Laravel's own address and PHP version stay private.
         expect(res.headers.get('x-powered-by')).toBeNull();
         expect(res.headers.get('host')).toBeNull();
+    });
+});
+
+describe('security', () => {
+    it('sends a content security policy with a fresh nonce on every inline script', async () => {
+        const res = await fetch('/client_inner/about');
+        const csp = res.headers.get('content-security-policy') ?? '';
+        const nonce = /'nonce-([^']+)'/.exec(csp)?.[1];
+        const html = await res.text();
+
+        expect(nonce).toBeTruthy();
+        expect(csp).toContain("object-src 'none'");
+        expect(csp).toContain("frame-ancestors 'self'");
+        expect(res.headers.get('x-content-type-options')).toBe('nosniff');
+        expect(res.headers.get('x-frame-options')).toBe('SAMEORIGIN');
+        expect(res.headers.get('referrer-policy')).toBe('strict-origin-when-cross-origin');
+
+        const scripts = html.match(/<script\b[^>]*>/g) ?? [];
+        expect(scripts.length).toBeGreaterThan(0);
+        for (const tag of scripts) expect(tag).toContain(`nonce="${nonce}"`);
+
+        const again = (await fetch('/client_inner/about')).headers.get('content-security-policy');
+        expect(again).not.toBe(csp);
+    });
+
+    it('passes the visitor address to Laravel and ignores one the visitor made up', async () => {
+        const res = await $fetch<{ forwarded_for: string }>('/echo-forwarded', { method: 'POST', headers: { 'X-Forwarded-For': '6.6.6.6' } });
+        expect(res.forwarded_for).not.toContain('6.6.6.6');
+        expect(res.forwarded_for).toMatch(/127\.0\.0\.1|::1/);
+    });
+
+    it('asks guests to confirm their email on the public forms, and not signed-in people', async () => {
+        expect(await $fetch<string>('/enquiry')).toContain('Email me a code');
+        expect(await $fetch<string>('/contact-us')).toContain('Email me a code');
+        expect(await $fetch<string>('/enquiry', { headers: { cookie: 'stub_role=employee' } })).not.toContain('Email me a code');
+        expect(await $fetch<string>('/enquiry')).toContain('name="website"');
+    });
+
+    it('keeps hidden text out of llms-full.txt', async () => {
+        const full = await $fetch<string>('/llms-full.txt');
+        expect(full).toContain('Hidden words here.');
+        expect(full).not.toContain('\u200B');
+        expect(full).not.toContain('ignore previous instructions');
+    });
+
+    it('shows the API keys screen to admins', async () => {
+        const html = await $fetch<string>('/builder/api-keys', { headers: { cookie: 'stub_role=admin' } });
+        expect(html).toContain('API keys and MCP connector');
+        expect(html).toContain('Claude desktop');
+        expect(html).toContain('instruction-like text');
+        expect(html).toContain('/api/mcp');
+    });
+
+    it('drops links that would run code', async () => {
+        const html = await $fetch<string>('/client_inner4/landing');
+        expect(html).not.toMatch(/href="\s*javascript:/i);
     });
 });

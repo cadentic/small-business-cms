@@ -41,6 +41,11 @@ return [
         'base_uri' => env('MSG91_BASE_URI', 'https://control.msg91.com/api/'),
     ],
 
+    // Optional Cloudflare Turnstile on the public forms (the site key goes to the Nuxt app).
+    'turnstile' => [
+        'secret' => env('TURNSTILE_SECRET_KEY'),
+    ],
+
     'twilio' => [
         'sid' => env('TWILIO_SID'),
         'token' => env('TWILIO_AUTH_TOKEN'),

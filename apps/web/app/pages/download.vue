@@ -12,7 +12,7 @@ useSeoMeta({ title: content.value.title || 'Download resources', description: co
         <v-card>
             <v-card-title>{{ content.listTitle || 'Resources' }}</v-card-title>
             <v-list>
-                <v-list-item v-for="(item, i) in content.list ?? []" :key="i" :href="item.link" target="_blank" rel="noopener" :title="item.title" prepend-icon="mdi-download">
+                <v-list-item v-for="(item, i) in content.list ?? []" :key="i" :href="safeHref(item.link)" target="_blank" rel="noopener" :title="item.title" prepend-icon="mdi-download">
                     <template #append><v-chip size="small">{{ item.type }}</v-chip></template>
                 </v-list-item>
             </v-list>

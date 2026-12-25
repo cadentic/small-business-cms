@@ -26,7 +26,7 @@ const sortedLinks = (links?: Link[]) => [...(links ?? [])].sort((a, b) => (a.id 
                     <p v-if="banner.content">{{ banner.content }}</p>
                     <ul class="cms-links">
                         <li v-for="(link, j) in sortedLinks(banner.link)" :key="j">
-                            <a :href="link.url">{{ link.text }}</a>
+                            <a :href="safeHref(link.url)">{{ link.text }}</a>
                         </li>
                     </ul>
                 </div>

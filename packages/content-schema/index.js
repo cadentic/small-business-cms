@@ -149,3 +149,17 @@ export function sectionText(props, out = []) {
 
     return out;
 }
+
+/** Characters that are invisible or reorder text: a person doesn't see them, but an AI model reads them. */
+const HIDDEN = /[\u00AD\u180E\u200B-\u200F\u202A-\u202E\u2060-\u2064\u2066-\u2069\uFEFF]|\uDB40[\uDC00-\uDC7F]/g;
+
+/**
+ * Text as a person sees it: hidden characters, HTML comments and control characters
+ * removed. Used for text that AI models read (llms.txt), so nobody can hide
+ * instructions for a model in a page.
+ */
+export function visibleText(text) {
+    if (typeof text !== 'string') return '';
+
+    return text.replace(HIDDEN, '').replace(/<!--[\s\S]*?-->/g, '').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '');
+}

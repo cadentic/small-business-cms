@@ -8,7 +8,7 @@ defineProps<{ items: MenuItem[] }>();
 <template>
     <ul>
         <li v-for="item in items" :key="item.uid">
-            <a :href="item.url || linkHref(item.link)">
+            <a :href="safeHref(item.url || linkHref(item.link)) ?? '#'">
                 <i v-if="item.icon" :class="['mdi', item.icon]" aria-hidden="true" />
                 {{ item.label }}
             </a>

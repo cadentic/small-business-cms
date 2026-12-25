@@ -3,6 +3,7 @@
 namespace App\Builder;
 
 use App\Access\Access;
+use App\Security\ContentGuard;
 use App\Support\JsonStore;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Support\Facades\File;
@@ -111,6 +112,7 @@ class PageBuilder
         }
 
         $this->assertName($id, 'section');
+        ContentGuard::assertSafe($props);
 
         $section = ['id' => $id, 'name' => $name, 'type' => $type, 'props' => $props, 'updated_at' => now()->toIso8601String()];
         $library[] = $section;
@@ -127,6 +129,7 @@ class PageBuilder
 
         foreach ($library as $i => $section) {
             if ($section['id'] === $id) {
+                ContentGuard::assertSafe($changes['props'] ?? []);
                 $library[$i]['name'] = (string) ($changes['name'] ?? $section['name']);
                 $library[$i]['props'] = $changes['props'] ?? $section['props'];
                 $library[$i]['updated_at'] = now()->toIso8601String();
@@ -513,6 +516,7 @@ class PageBuilder
             ]);
         }
 
+        ContentGuard::assertSafe($props);
         $page['sections'][$index]['props'] = $props;
         $this->writePage($page);
 
@@ -766,6 +770,7 @@ class PageBuilder
             }
 
             $this->assertType((string) ($section['type'] ?? ''));
+            ContentGuard::assertSafe($section['props'] ?? []);
 
             return array_filter([
                 'uid' => $uid,
