@@ -15,4 +15,9 @@ export default defineNuxtRouteMiddleware(async (to) => {
     if (!can(needed)) {
         return abortNavigation(createError({ statusCode: 403, statusMessage: 'You don\'t have access to this screen.' }));
     }
+
+    // Invoices are shared with customers; staff see them inside the admin screens.
+    if (me.value.staff && to.path.startsWith('/invoices')) {
+        setPageLayout('builder');
+    }
 });

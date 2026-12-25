@@ -43,6 +43,6 @@ const isVideo = (url: string) => /\.(mp4|webm|ogg|mov)$/i.test(url);
                 </v-card>
             </v-col>
         </v-row>
-        <BuilderMessage />
+        <AdminEmpty v-if="!(data ?? []).length" icon="mdi-image-multiple-outline" text="No images or videos yet. Upload some above." />
     </div>
 </template>

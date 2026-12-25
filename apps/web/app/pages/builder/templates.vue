@@ -58,6 +58,5 @@ async function save() {
                 </v-card>
             </v-col>
         </v-row>
-        <BuilderMessage />
     </div>
 </template>

@@ -264,6 +264,5 @@ const publicPath = pagePath(template, name) ?? '/';
                 </v-card>
             </v-window-item>
         </v-window>
-        <BuilderMessage />
     </div>
 </template>

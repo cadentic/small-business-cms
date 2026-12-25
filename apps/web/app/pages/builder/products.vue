@@ -63,6 +63,5 @@ async function remove(p: Product) {
                 <v-card-actions><v-spacer /><v-btn @click="editing = null">Cancel</v-btn><v-btn color="primary" variant="flat" @click="save">Save</v-btn></v-card-actions>
             </v-card>
         </v-dialog>
-        <BuilderMessage />
     </div>
 </template>

@@ -32,6 +32,5 @@ async function save() {
             <v-textarea v-model="site.llms.summary" label="Summary for AI assistants" counter="2000" rows="3" auto-grow variant="outlined" />
             <div class="d-flex"><v-spacer /><v-btn color="primary" variant="flat" @click="save">Save</v-btn></div>
         </v-card>
-        <BuilderMessage />
     </div>
 </template>

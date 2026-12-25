@@ -69,6 +69,7 @@ async function create() {
             <v-col cols="12" md="4">
                 <v-list border rounded>
                     <v-list-item v-for="s in library ?? []" :key="s.id" :title="s.name" :subtitle="s.type" :active="selected?.id === s.id" @click="open(s)" />
+                    <v-list-item v-if="!(library ?? []).length" title="No shared sections yet" subtitle="Save a section as shared from a page to reuse it." />
                 </v-list>
             </v-col>
             <v-col v-if="selected" cols="12" md="8">
@@ -112,6 +113,5 @@ async function create() {
                 </v-card-actions>
             </v-card>
         </v-dialog>
-        <BuilderMessage />
     </div>
 </template>

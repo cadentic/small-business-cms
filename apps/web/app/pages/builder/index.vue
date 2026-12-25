@@ -53,6 +53,8 @@ async function create() {
             </v-list>
         </v-card>
 
+        <AdminEmpty v-if="!Object.keys(grouped ?? {}).length" icon="mdi-file-document-outline" text="No pages yet. Press New page to make the first one." />
+
         <v-dialog v-model="dialog" max-width="520">
             <v-card title="New page">
                 <v-card-text>
@@ -68,6 +70,5 @@ async function create() {
                 </v-card-actions>
             </v-card>
         </v-dialog>
-        <BuilderMessage />
     </div>
 </template>

@@ -43,6 +43,5 @@ async function save() {
             <v-col cols="12"><v-textarea v-model="form.terms" label="Default terms" rows="3" auto-grow variant="outlined" /></v-col>
         </v-row>
         <v-btn color="primary" size="large" @click="save">Save billing details</v-btn>
-        <BuilderMessage />
     </div>
 </template>

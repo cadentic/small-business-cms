@@ -110,6 +110,5 @@ const when = (iso?: string) => (iso ? new Date(iso).toLocaleString() : '');
                 </v-card-actions>
             </v-card>
         </v-dialog>
-        <BuilderMessage />
     </div>
 </template>

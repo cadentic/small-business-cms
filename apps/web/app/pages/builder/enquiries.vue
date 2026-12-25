@@ -79,6 +79,5 @@ async function setStatus(status: string) {
                 </v-card>
             </v-col>
         </v-row>
-        <BuilderMessage />
     </div>
 </template>

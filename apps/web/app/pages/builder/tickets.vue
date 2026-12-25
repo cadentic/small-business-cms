@@ -113,6 +113,5 @@ onMounted(() => {
                 </v-card>
             </v-col>
         </v-row>
-        <BuilderMessage />
     </div>
 </template>

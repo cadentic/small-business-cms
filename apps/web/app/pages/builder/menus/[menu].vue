@@ -39,6 +39,5 @@ async function save() {
             <MenuTree v-model="menu.items" :pages="pages ?? []" />
         </div>
         <v-btn prepend-icon="mdi-plus" variant="tonal" class="mt-2" @click="addItem">Add item</v-btn>
-        <BuilderMessage />
     </div>
 </template>

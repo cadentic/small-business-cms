@@ -398,4 +398,19 @@ describe('security', () => {
         const csp = (await fetch('/')).headers.get('content-security-policy') ?? '';
         expect(csp).toContain('style-src \'self\' \'unsafe-inline\' https://cdn.jsdelivr.net');
     });
+
+    it('groups the admin menu and keeps staff in the admin screens for invoices', async () => {
+        const html = await $fetch<string>('/builder', { headers: { cookie: 'stub_role=admin' } });
+        for (const group of ['Website', 'Customers', 'Billing', 'Settings']) expect(html).toContain(group);
+        expect(html).toContain('Legal pages');
+        expect(html).toContain('<title>Pages · Admin</title>');
+        // A screen that only shows to admins doesn't appear for editors.
+        const editor = await $fetch<string>('/builder', { headers: { cookie: 'stub_role=editor' } });
+        expect(editor).not.toContain('People and roles');
+        expect(editor).not.toContain('>Billing<');
+
+        const invoices = await $fetch<string>('/invoices', { headers: { cookie: 'stub_role=admin' } });
+        expect(invoices).toContain('admin-nav');
+        expect(await $fetch<string>('/invoices', { headers: { cookie: 'stub_role=employee' } })).not.toContain('admin-nav');
+    });
 });

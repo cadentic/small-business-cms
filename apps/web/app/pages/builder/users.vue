@@ -174,6 +174,5 @@ async function deleteRole(id: string) {
                 <v-card-actions><v-spacer /><v-btn @click="editing = null">Cancel</v-btn><v-btn color="primary" variant="flat" @click="saveRole">Save role</v-btn></v-card-actions>
             </v-card>
         </v-dialog>
-        <BuilderMessage />
     </div>
 </template>
