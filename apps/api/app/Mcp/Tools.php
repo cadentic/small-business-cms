@@ -8,7 +8,6 @@ use App\Builder\MenuBuilder;
 use App\Builder\PageBuilder;
 use App\Security\ApiKeys;
 use App\Support\Enquiries;
-use App\Support\Notify;
 use App\Support\Tickets;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Str;
@@ -384,10 +383,10 @@ final class Tools
         $this->ticket($a['number']);
         $ticket = Tickets::addMessage($a['number'], 'staff', $key['owner_name'] ?: 'Support', ['body' => $a['message']], $a['status'] ?? 'answered');
 
-        Notify::person($ticket['email'] ?? null, "New answer on your ticket {$a['number']}", [
+        Tickets::tellCustomer($ticket, 'New answer on your ticket', [
             "Subject: {$ticket['subject']}",
             $a['message'],
-        ], Tickets::link($ticket), 'View the ticket');
+        ]);
 
         return Tickets::summary($ticket);
     }

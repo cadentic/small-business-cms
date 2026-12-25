@@ -42,6 +42,11 @@ return [
     ],
 
     // Optional Cloudflare Turnstile on the public forms (the site key goes to the Nuxt app).
+    // Signing key for Mailgun's inbound mail webhook (support tickets by email).
+    'mailgun' => [
+        'signing_key' => env('MAILGUN_SIGNING_KEY'),
+    ],
+
     'turnstile' => [
         'secret' => env('TURNSTILE_SECRET_KEY'),
     ],

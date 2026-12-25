@@ -9,11 +9,14 @@ use App\Builder\MenuBuilder;
 use App\Builder\PageBuilder;
 use App\Support\Backup;
 use App\Support\JsonStore;
+use App\Support\SupportMail;
+use App\Support\SupportMailbox;
 use App\Support\Tickets;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schedule;
 use Illuminate\Support\Str;
 
@@ -314,5 +317,38 @@ Artisan::command('app:backup', function () {
     $this->info('Backup written to '.$path.' ('.number_format(filesize($path) / 1024, 1).' KB). Keeping the newest '.config('cms.backup_keep').'.');
 })->purpose('Zip the data and content folders into the backup folder (CMS_BACKUP_PATH)');
 
+/*
+| Turns new mail in the support mailbox into tickets (CMS_SUPPORT_MAIL_*). The scheduler
+| runs it every five minutes while the mailbox is set up and switched on.
+*/
+Artisan::command('app:support-mail {--limit=50}', function (SupportMailbox $mailbox) {
+    if (! SupportMail::enabled()) {
+        $this->warn('Support by email is switched off (CMS_SUPPORT_MAIL_ENABLED).');
+
+        return 0;
+    }
+    if (! $mailbox->configured()) {
+        $this->warn('The support mailbox is not set up (CMS_SUPPORT_MAIL_IMAP_HOST and _USERNAME).');
+
+        return 0;
+    }
+
+    try {
+        $done = $mailbox->check(fn (array $mail) => SupportMail::ingest($mail, 'imap'), (int) $this->option('limit'));
+    } catch (Throwable $e) {
+        Log::error('Support mailbox could not be read: '.$e->getMessage());
+        $this->error('The support mailbox could not be read: '.$e->getMessage());
+
+        return 1;
+    }
+
+    $counts = collect($done)->countBy('action');
+    $this->info(sprintf('%d new tickets, %d replies, %d skipped.', $counts['created'] ?? 0, $counts['replied'] ?? 0, $counts['skipped'] ?? 0));
+
+    return 0;
+})->purpose('Turn new mail in the support mailbox into support tickets');
+
 // Runs with `php artisan schedule:run` every minute from cron, or `php artisan schedule:work`.
 Schedule::command('app:backup')->dailyAt('02:30')->withoutOverlapping();
+Schedule::command('app:support-mail')->everyFiveMinutes()->withoutOverlapping()
+    ->when(fn () => SupportMail::enabled() && app(SupportMailbox::class)->configured());

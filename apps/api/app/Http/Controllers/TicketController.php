@@ -106,10 +106,10 @@ class TicketController extends Controller
         $files = $request->hasFile('files') ? Tickets::storeFiles($number, (array) $request->file('files')) : [];
         $ticket = Tickets::addMessage($number, 'staff', $staff['name'] ?: 'Support', array_filter(['body' => $data['message'], 'files' => $files]), $data['status'] ?? 'answered');
 
-        Notify::person($ticket['email'] ?? null, "New answer on your ticket {$number}", [
+        Tickets::tellCustomer($ticket, 'New answer on your ticket', [
             "Subject: {$ticket['subject']}",
             $data['message'],
-        ], Tickets::link($ticket), 'View the ticket');
+        ]);
 
         return response()->json(Tickets::visible($ticket));
     }

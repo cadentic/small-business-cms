@@ -39,6 +39,14 @@ final class Notify
         }
     }
 
+    /** Sends a ready-made notice to one person. */
+    public static function notice(?string $email, Notice $notice): void
+    {
+        if ($email && filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            self::send([$email], $notice);
+        }
+    }
+
     /** The front end's address for a path, for links in emails. */
     public static function url(string $path): string
     {

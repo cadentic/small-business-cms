@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Mail\Notice;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\File;
@@ -156,12 +157,34 @@ final class Tickets
             isset($fields['via']) ? "Sent with the API key \"{$fields['via']}\"" : null,
         ]), Notify::url("/builder/tickets?open={$ticket['number']}"), 'Open the ticket');
 
-        Notify::person($ticket['email'], "We received your ticket {$ticket['number']}", [
+        self::tellCustomer($ticket, 'We received your ticket', [
             "Subject: {$ticket['subject']}",
-            'Keep this email: the link below lets you read our answers and reply.',
-        ], $link, 'View your ticket');
+            SupportMail::enabled() && SupportMail::address()
+                ? 'Keep this email: you can answer it to add to your ticket, or use the link below to read our answers and reply.'
+                : 'Keep this email: the link below lets you read our answers and reply.',
+        ], 'View your ticket');
 
         return ['ticket' => $ticket, 'token' => $token, 'link' => $link];
+    }
+
+    /**
+     * Emails the customer about their ticket, with "[Ticket #N]" in the subject and, when the
+     * support mailbox is on, its address to reply to, so an answer by email joins the ticket.
+     *
+     * @param  string[]  $lines
+     */
+    public static function tellCustomer(array $ticket, string $title, array $lines, string $linkText = 'View the ticket'): void
+    {
+        $replyTo = SupportMail::enabled() ? SupportMail::address() : null;
+
+        Notify::notice($ticket['email'] ?? null, new Notice(
+            "{$title} [Ticket #{$ticket['number']}]",
+            $lines,
+            $linkText,
+            self::link($ticket),
+            replyToAddress: $replyTo,
+            threadId: "ticket-{$ticket['number']}",
+        ));
     }
 
     /** Adds a message (and an optional status) to a ticket under its lock. */
@@ -239,6 +262,7 @@ final class Tickets
             'name' => $t['name'] ?? '',
             'email' => $t['email'] ?? '',
             'owner' => $t['owner'] ?? null,
+            'source' => $t['source'] ?? 'web',
             'created_at' => $t['created_at'] ?? null,
             'updated_at' => $t['updated_at'] ?? null,
             'closed_at' => $t['closed_at'] ?? null,

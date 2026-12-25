@@ -72,7 +72,10 @@ onMounted(() => {
                         :active="open?.number === t.number"
                         @click="show(t.number)"
                     >
-                        <template #append><v-chip :color="statusColor(t.status)" size="x-small">{{ t.status }}</v-chip></template>
+                        <template #append>
+                            <v-icon v-if="t.source === 'email'" icon="mdi-email-arrow-left-outline" size="small" class="me-2" aria-label="From email" title="From email" />
+                            <v-chip :color="statusColor(t.status)" size="x-small">{{ t.status }}</v-chip>
+                        </template>
                     </v-list-item>
                     <v-list-item v-if="!shown.length" title="No tickets here." />
                 </v-list>
@@ -95,7 +98,7 @@ onMounted(() => {
                     </div>
                     <p class="text-caption mb-4">{{ open.name }} · <a :href="`mailto:${open.email}`">{{ open.email }}</a><span v-if="open.company"> · {{ open.company }}</span></p>
                     <v-sheet v-for="m in open.messages" :key="m.id" border rounded class="pa-3 mb-2" :color="m.from === 'staff' ? 'blue-lighten-5' : undefined">
-                        <div class="text-caption mb-1">{{ m.from === 'staff' ? m.author || 'Support' : m.author || 'Customer' }} <span v-if="m.at">· {{ when(m.at) }}</span></div>
+                        <div class="text-caption mb-1">{{ m.from === 'staff' ? m.author || 'Support' : m.author || 'Customer' }} <span v-if="m.at">· {{ when(m.at) }}</span><span v-if="m.via === 'email'"> · by email</span></div>
                         <div style="white-space: pre-line">{{ m.body }}</div>
                         <div v-if="m.files?.length" class="mt-2 d-flex flex-wrap ga-2">
                             <v-chip v-for="f in m.files" :key="f.url" :href="f.url" prepend-icon="mdi-paperclip" size="small">{{ f.name }}</v-chip>

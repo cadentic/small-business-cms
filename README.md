@@ -181,6 +181,36 @@ A guest's replies on their own ticket need the secret link that was emailed to t
 proves the address. The limits are set with the `CMS_FORM_*` and `CMS_EMAIL_CODE*` settings in
 `apps/api/.env.example`.
 
+## Support by email
+
+Support tickets can also come from a support mailbox, next to the support form on the site; both work at
+once. Switch it on with `CMS_SUPPORT_MAIL_ENABLED=true` and `CMS_SUPPORT_MAIL_ADDRESS` (the address
+customers write to), then use either way in, or both:
+
+- **Mailbox (IMAP):** set `CMS_SUPPORT_MAIL_IMAP_HOST`, `_PORT`, `_ENCRYPTION`, `_USERNAME` and
+  `_PASSWORD` (an app password where your provider offers one). The scheduler runs
+  `php artisan app:support-mail` every five minutes; it reads unread mail, files it and marks it read, or
+  moves it to `CMS_SUPPORT_MAIL_IMAP_DONE_FOLDER` when that is set. You can run the command by hand too.
+- **Webhook:** point your mail service's inbound mail at `https://<your site>/api/support/inbound`. It
+  reads Postmark's inbound JSON, Mailgun's inbound form (checked with `MAILGUN_SIGNING_KEY`) and this
+  app's own JSON (`from_email`, `from_name`, `subject`, `text`, `html`, `message_id`, `in_reply_to`,
+  `references`, `headers`, `attachments` with `name`, `type`, `content_base64`). Prove the call is yours
+  with `CMS_SUPPORT_MAIL_WEBHOOK_SECRET` (16 characters or more) sent as an `X-Inbound-Secret` header or
+  as the password of basic auth in the webhook address.
+
+A new mail opens a ticket and the customer gets the usual email with their private link. Every email
+about a ticket says `[Ticket #123456789]` in its subject and asks for replies to go to the support address,
+so when the customer answers, the reply (without the quoted earlier mail) joins the same ticket. A reply
+joins a ticket only when it comes from the ticket's own address; anyone else naming a ticket opens a new
+one. Staff answer on the Support tickets screen as before, and the answer is emailed.
+
+Mail is treated as untrusted. Auto-replies, mailing lists, mail marked as spam, mail whose sender failed
+the receiving server's checks (DMARC or SPF), mail from the site itself and more than 10 mails an hour from
+one sender (`CMS_SUPPORT_MAIL_PER_SENDER_HOUR`) are not filed; each mail is filed once; HTML mail is turned
+into plain text with scripts, styles, comments and hidden characters removed; attachments pass the same
+checks as the support form (pictures, PDF, Word, Excel, text and zip, up to five of 10 MB); and nothing in
+a mail makes the app do anything but file it.
+
 ## Cookie consent
 
 Every public page shows a cookie banner until the visitor chooses **Accept all**, **Only what's needed** or
